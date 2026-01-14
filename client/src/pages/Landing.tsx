@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Map, Trophy, Users, ChevronRight, Globe, Plane, Mail, Phone, ArrowLeft } from "lucide-react";
+import { Map, Trophy, Users, ChevronRight, Globe, Plane, Mail, Phone, ArrowLeft, UserPlus, LogIn } from "lucide-react";
 import { useAuth, useSendOtp, useVerifyOtp } from "@/hooks/use-auth";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
@@ -10,7 +10,8 @@ import { useLanguage } from "@/lib/language-context";
 import { useToast } from "@/hooks/use-toast";
 import type { Language } from "@shared/i18n";
 
-type AuthStep = 'welcome' | 'method' | 'input' | 'verify' | 'name';
+type AuthStep = 'welcome' | 'choose-flow' | 'method' | 'register-input' | 'login-input' | 'verify';
+type AuthFlow = 'login' | 'register';
 
 export default function Landing() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -19,12 +20,14 @@ export default function Landing() {
   const { toast } = useToast();
 
   const [step, setStep] = useState<AuthStep>('welcome');
+  const [authFlow, setAuthFlow] = useState<AuthFlow>('login');
   const [authMethod, setAuthMethod] = useState<'email' | 'whatsapp'>('email');
   const [identifier, setIdentifier] = useState('');
   const [code, setCode] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [selectedLang, setSelectedLang] = useState<Language>(language);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const sendOtpMutation = useSendOtp();
   const verifyOtpMutation = useVerifyOtp();
@@ -35,11 +38,33 @@ export default function Landing() {
     }
   }, [isAuthenticated, isLoading, setLocation]);
 
-  const handleSendOtp = async () => {
+  const validateRegistration = () => {
+    const newErrors: Record<string, string> = {};
     if (!identifier) {
-      toast({ title: "Error", description: authMethod === 'email' ? "Please enter your email" : "Please enter your phone number", variant: "destructive" });
-      return;
+      newErrors.identifier = t('requiredField');
     }
+    if (!firstName.trim()) {
+      newErrors.firstName = t('requiredField');
+    }
+    if (!lastName.trim()) {
+      newErrors.lastName = t('requiredField');
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const validateLogin = () => {
+    const newErrors: Record<string, string> = {};
+    if (!identifier) {
+      newErrors.identifier = t('requiredField');
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSendOtp = async () => {
+    const isValid = authFlow === 'register' ? validateRegistration() : validateLogin();
+    if (!isValid) return;
 
     try {
       const result = await sendOtpMutation.mutateAsync({ 
@@ -52,7 +77,6 @@ export default function Landing() {
         toast({ title: t('codeSent'), description: result.message });
         setStep('verify');
         
-        // In development, show the code
         if (result.code) {
           console.log('Dev mode - OTP code:', result.code);
         }
@@ -72,8 +96,8 @@ export default function Landing() {
       const result = await verifyOtpMutation.mutateAsync({ 
         identifier, 
         code,
-        firstName: firstName || undefined,
-        lastName: lastName || undefined,
+        firstName: authFlow === 'register' ? firstName : undefined,
+        lastName: authFlow === 'register' ? lastName : undefined,
         language: selectedLang
       });
       
@@ -84,6 +108,14 @@ export default function Landing() {
     } catch (error: any) {
       toast({ title: t('invalidCode'), description: error.message || "Please try again", variant: "destructive" });
     }
+  };
+
+  const resetForm = () => {
+    setIdentifier('');
+    setFirstName('');
+    setLastName('');
+    setCode('');
+    setErrors({});
   };
 
   if (isLoading) return null;
@@ -141,7 +173,7 @@ export default function Landing() {
                 <Button 
                   onClick={() => {
                     setLanguage(selectedLang);
-                    setStep('method');
+                    setStep('choose-flow');
                   }}
                   className="w-full h-12 text-lg rounded-full"
                   data-testid="button-get-started"
@@ -169,8 +201,8 @@ export default function Landing() {
     );
   }
 
-  // Method selection
-  if (step === 'method') {
+  // Choose between Login and Register
+  if (step === 'choose-flow') {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6">
         <Card className="w-full max-w-md border-border/60 shadow-lg">
@@ -178,31 +210,31 @@ export default function Landing() {
             <div className="mx-auto w-12 h-12 rounded-xl bg-gradient-to-tr from-primary to-primary/80 flex items-center justify-center text-white shadow-lg shadow-primary/20 mb-4">
               <Map className="w-7 h-7" />
             </div>
-            <CardTitle className="text-2xl">{t('login')}</CardTitle>
+            <CardTitle className="text-2xl">{t('appName')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <Button
-              onClick={() => { setAuthMethod('email'); setStep('input'); }}
+              onClick={() => { setAuthFlow('login'); resetForm(); setStep('method'); }}
               variant="outline"
               className="w-full h-14 text-lg justify-start gap-4"
-              data-testid="button-login-email"
+              data-testid="button-choose-login"
             >
               <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Mail className="w-5 h-5 text-primary" />
+                <LogIn className="w-5 h-5 text-primary" />
               </div>
-              {t('loginWithEmail')}
+              {t('login')}
             </Button>
 
             <Button
-              onClick={() => { setAuthMethod('whatsapp'); setStep('input'); }}
+              onClick={() => { setAuthFlow('register'); resetForm(); setStep('method'); }}
               variant="outline"
               className="w-full h-14 text-lg justify-start gap-4"
-              data-testid="button-login-whatsapp"
+              data-testid="button-choose-register"
             >
-              <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                <Phone className="w-5 h-5 text-green-600" />
+              <div className="w-10 h-10 rounded-lg bg-secondary/10 flex items-center justify-center">
+                <UserPlus className="w-5 h-5 text-secondary" />
               </div>
-              {t('loginWithWhatsApp')}
+              {t('register')}
             </Button>
 
             <Button
@@ -219,8 +251,58 @@ export default function Landing() {
     );
   }
 
-  // Input identifier
-  if (step === 'input') {
+  // Method selection (Email or WhatsApp)
+  if (step === 'method') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6">
+        <Card className="w-full max-w-md border-border/60 shadow-lg">
+          <CardHeader className="text-center">
+            <div className="mx-auto w-12 h-12 rounded-xl bg-gradient-to-tr from-primary to-primary/80 flex items-center justify-center text-white shadow-lg shadow-primary/20 mb-4">
+              <Map className="w-7 h-7" />
+            </div>
+            <CardTitle className="text-2xl">{authFlow === 'login' ? t('login') : t('register')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Button
+              onClick={() => { setAuthMethod('email'); setStep(authFlow === 'login' ? 'login-input' : 'register-input'); }}
+              variant="outline"
+              className="w-full h-14 text-lg justify-start gap-4"
+              data-testid="button-method-email"
+            >
+              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Mail className="w-5 h-5 text-primary" />
+              </div>
+              {authFlow === 'login' ? t('loginWithEmail') : t('email')}
+            </Button>
+
+            <Button
+              onClick={() => { setAuthMethod('whatsapp'); setStep(authFlow === 'login' ? 'login-input' : 'register-input'); }}
+              variant="outline"
+              className="w-full h-14 text-lg justify-start gap-4"
+              data-testid="button-method-whatsapp"
+            >
+              <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                <Phone className="w-5 h-5 text-green-600" />
+              </div>
+              {authFlow === 'login' ? t('loginWithWhatsApp') : t('whatsapp')}
+            </Button>
+
+            <Button
+              variant="ghost"
+              onClick={() => setStep('choose-flow')}
+              className="w-full mt-4"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              {t('back')}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Login input (only identifier)
+  if (step === 'login-input') {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6">
         <Card className="w-full max-w-md border-border/60 shadow-lg">
@@ -228,40 +310,103 @@ export default function Landing() {
             <div className="mx-auto w-12 h-12 rounded-xl bg-gradient-to-tr from-primary to-primary/80 flex items-center justify-center text-white shadow-lg shadow-primary/20 mb-4">
               {authMethod === 'email' ? <Mail className="w-6 h-6" /> : <Phone className="w-6 h-6" />}
             </div>
-            <CardTitle className="text-2xl">
-              {authMethod === 'email' ? t('email') : t('whatsapp')}
-            </CardTitle>
+            <CardTitle className="text-2xl">{t('login')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
+              <label className="text-sm font-medium">{authMethod === 'email' ? t('email') : t('whatsapp')} *</label>
               <Input
                 type={authMethod === 'email' ? 'email' : 'tel'}
                 placeholder={authMethod === 'email' ? t('enterEmail') : t('enterPhone')}
                 value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                className="h-12 text-lg"
+                onChange={(e) => { setIdentifier(e.target.value); setErrors({}); }}
+                className={`h-12 text-lg ${errors.identifier ? 'border-destructive' : ''}`}
                 data-testid="input-identifier"
               />
+              {errors.identifier && <p className="text-xs text-destructive">{errors.identifier}</p>}
+            </div>
+
+            <Button
+              onClick={handleSendOtp}
+              disabled={sendOtpMutation.isPending}
+              className="w-full h-12 text-lg"
+              data-testid="button-send-code"
+            >
+              {sendOtpMutation.isPending ? t('loading') : t('sendCode')}
+            </Button>
+
+            <div className="text-center text-sm text-muted-foreground">
+              {t('newUser')}{' '}
+              <button 
+                onClick={() => { setAuthFlow('register'); resetForm(); setStep('method'); }}
+                className="text-primary hover:underline font-medium"
+                data-testid="link-switch-to-register"
+              >
+                {t('register')}
+              </button>
+            </div>
+
+            <Button
+              variant="ghost"
+              onClick={() => setStep('method')}
+              className="w-full"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              {t('back')}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Register input (identifier + first name + last name - all mandatory)
+  if (step === 'register-input') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6">
+        <Card className="w-full max-w-md border-border/60 shadow-lg">
+          <CardHeader className="text-center">
+            <div className="mx-auto w-12 h-12 rounded-xl bg-gradient-to-tr from-secondary to-secondary/80 flex items-center justify-center text-white shadow-lg shadow-secondary/20 mb-4">
+              <UserPlus className="w-6 h-6" />
+            </div>
+            <CardTitle className="text-2xl">{t('createAccount')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{authMethod === 'email' ? t('email') : t('whatsapp')} *</label>
+              <Input
+                type={authMethod === 'email' ? 'email' : 'tel'}
+                placeholder={authMethod === 'email' ? t('enterEmail') : t('enterPhone')}
+                value={identifier}
+                onChange={(e) => { setIdentifier(e.target.value); setErrors(prev => ({ ...prev, identifier: '' })); }}
+                className={`h-12 text-lg ${errors.identifier ? 'border-destructive' : ''}`}
+                data-testid="input-identifier"
+              />
+              {errors.identifier && <p className="text-xs text-destructive">{errors.identifier}</p>}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-sm text-muted-foreground">{t('firstName')}</label>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">{t('firstName')} *</label>
                 <Input
                   placeholder={t('firstName')}
                   value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
+                  onChange={(e) => { setFirstName(e.target.value); setErrors(prev => ({ ...prev, firstName: '' })); }}
+                  className={errors.firstName ? 'border-destructive' : ''}
                   data-testid="input-firstname"
                 />
+                {errors.firstName && <p className="text-xs text-destructive">{errors.firstName}</p>}
               </div>
-              <div className="space-y-1">
-                <label className="text-sm text-muted-foreground">{t('lastName')}</label>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">{t('lastName')} *</label>
                 <Input
                   placeholder={t('lastName')}
                   value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
+                  onChange={(e) => { setLastName(e.target.value); setErrors(prev => ({ ...prev, lastName: '' })); }}
+                  className={errors.lastName ? 'border-destructive' : ''}
                   data-testid="input-lastname"
                 />
+                {errors.lastName && <p className="text-xs text-destructive">{errors.lastName}</p>}
               </div>
             </div>
 
@@ -273,6 +418,17 @@ export default function Landing() {
             >
               {sendOtpMutation.isPending ? t('loading') : t('sendCode')}
             </Button>
+
+            <div className="text-center text-sm text-muted-foreground">
+              {t('existingUser')}{' '}
+              <button 
+                onClick={() => { setAuthFlow('login'); resetForm(); setStep('method'); }}
+                className="text-primary hover:underline font-medium"
+                data-testid="link-switch-to-login"
+              >
+                {t('login')}
+              </button>
+            </div>
 
             <Button
               variant="ghost"
@@ -324,7 +480,7 @@ export default function Landing() {
 
             <Button
               variant="ghost"
-              onClick={() => { setCode(''); setStep('input'); }}
+              onClick={() => { setCode(''); setStep(authFlow === 'login' ? 'login-input' : 'register-input'); }}
               className="w-full"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
