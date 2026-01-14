@@ -79,6 +79,10 @@ export const translations = {
     getStarted: 'Get Started',
     loginWithEmail: 'Login with Email',
     loginWithWhatsApp: 'Login with WhatsApp',
+    
+    accountNotFound: 'Account not found. Please register first.',
+    accountExists: 'Account already exists. Please login instead.',
+    error: 'Error',
   },
   fr: {
     appName: 'Confort Voyage',
@@ -158,6 +162,10 @@ export const translations = {
     getStarted: 'Commencer',
     loginWithEmail: 'Connexion avec Email',
     loginWithWhatsApp: 'Connexion avec WhatsApp',
+    
+    accountNotFound: 'Compte introuvable. Veuillez d\'abord vous inscrire.',
+    accountExists: 'Ce compte existe déjà. Veuillez vous connecter.',
+    error: 'Erreur',
   },
   ar: {
     appName: 'Confort Voyage',
@@ -237,6 +245,10 @@ export const translations = {
     getStarted: 'ابدأ الآن',
     loginWithEmail: 'تسجيل الدخول بالبريد الإلكتروني',
     loginWithWhatsApp: 'تسجيل الدخول بواتساب',
+    
+    accountNotFound: 'الحساب غير موجود. يرجى التسجيل أولاً.',
+    accountExists: 'هذا الحساب موجود بالفعل. يرجى تسجيل الدخول.',
+    error: 'خطأ',
   },
 };
 

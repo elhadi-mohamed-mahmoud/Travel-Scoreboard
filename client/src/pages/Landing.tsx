@@ -83,7 +83,12 @@ export default function Landing() {
         }
       }
     } catch (error: any) {
-      toast({ title: "Error", description: error.message || "Failed to send code", variant: "destructive" });
+      const errorMessage = error.message?.includes('not found') 
+        ? t('accountNotFound')
+        : error.message?.includes('already exists')
+        ? t('accountExists')
+        : error.message || "Failed to send code";
+      toast({ title: t('error'), description: errorMessage, variant: "destructive" });
     }
   };
 
