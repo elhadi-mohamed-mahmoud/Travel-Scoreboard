@@ -1,6 +1,6 @@
-import { users, otpCodes, type User, type UpsertUser, type OtpCode } from "@shared/models/auth";
+import { users, otpCodes, adminActivityLogs, type User, type UpsertUser, type OtpCode, type AdminActivityLog } from "@shared/models/auth";
 import { db } from "./db";
-import { eq, desc, and, gt } from "drizzle-orm";
+import { eq, desc, and, gt, sql, or, ilike, asc } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -12,6 +12,10 @@ export interface IStorage {
   createOtp(identifier: string, code: string, type: string): Promise<OtpCode>;
   verifyOtp(identifier: string, code: string): Promise<OtpCode | undefined>;
   deleteOtp(id: number): Promise<void>;
+  getAdminStats(): Promise<{ totalUsers: number; totalTravels: number }>;
+  logAdminActivity(adminId: string, action: string, targetUserId?: string, description?: string, previousValues?: any, newValues?: any): Promise<AdminActivityLog>;
+  getAdminActivityLogs(adminId?: string): Promise<AdminActivityLog[]>;
+  searchUsers(query: string, sortBy?: 'score' | 'travelCount', sortOrder?: 'asc' | 'desc'): Promise<User[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -49,6 +53,36 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(users).orderBy(desc(users.createdAt));
   }
 
+  async searchUsers(query: string, sortBy?: 'score' | 'travelCount', sortOrder: 'asc' | 'desc' = 'desc'): Promise<User[]> {
+    const searchPattern = `%${query}%`;
+    
+    let orderByClause;
+    if (sortBy === 'score') {
+      orderByClause = sortOrder === 'asc' ? asc(users.score) : desc(users.score);
+    } else if (sortBy === 'travelCount') {
+      orderByClause = sortOrder === 'asc' ? asc(users.travelCount) : desc(users.travelCount);
+    } else {
+      orderByClause = desc(users.createdAt);
+    }
+
+    if (!query) {
+      return await db.select().from(users).orderBy(orderByClause);
+    }
+
+    return await db
+      .select()
+      .from(users)
+      .where(
+        or(
+          ilike(users.firstName, searchPattern),
+          ilike(users.lastName, searchPattern),
+          ilike(users.email, searchPattern),
+          ilike(users.phone, searchPattern)
+        )
+      )
+      .orderBy(orderByClause);
+  }
+
   async updateUser(id: string, updates: Partial<User>): Promise<User> {
     const [updatedUser] = await db
       .update(users)
@@ -59,10 +93,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createOtp(identifier: string, code: string, type: string): Promise<OtpCode> {
-    // Delete any existing OTP for this identifier
     await db.delete(otpCodes).where(eq(otpCodes.identifier, identifier));
     
-    // Create new OTP (expires in 10 minutes)
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
     const [otp] = await db.insert(otpCodes).values({
       identifier,
@@ -89,6 +121,58 @@ export class DatabaseStorage implements IStorage {
 
   async deleteOtp(id: number): Promise<void> {
     await db.delete(otpCodes).where(eq(otpCodes.id, id));
+  }
+
+  async getAdminStats(): Promise<{ totalUsers: number; totalTravels: number }> {
+    const [result] = await db
+      .select({
+        totalUsers: sql<number>`count(*)::int`,
+        totalTravels: sql<number>`coalesce(sum(${users.travelCount}), 0)::int`,
+      })
+      .from(users);
+    
+    return {
+      totalUsers: result?.totalUsers || 0,
+      totalTravels: result?.totalTravels || 0,
+    };
+  }
+
+  async logAdminActivity(
+    adminId: string, 
+    action: string, 
+    targetUserId?: string, 
+    description?: string, 
+    previousValues?: any, 
+    newValues?: any
+  ): Promise<AdminActivityLog> {
+    const [log] = await db
+      .insert(adminActivityLogs)
+      .values({
+        adminId,
+        action,
+        targetUserId,
+        description,
+        previousValues,
+        newValues,
+      })
+      .returning();
+    return log;
+  }
+
+  async getAdminActivityLogs(adminId?: string): Promise<AdminActivityLog[]> {
+    if (adminId) {
+      return await db
+        .select()
+        .from(adminActivityLogs)
+        .where(eq(adminActivityLogs.adminId, adminId))
+        .orderBy(desc(adminActivityLogs.createdAt))
+        .limit(100);
+    }
+    return await db
+      .select()
+      .from(adminActivityLogs)
+      .orderBy(desc(adminActivityLogs.createdAt))
+      .limit(100);
   }
 }
 

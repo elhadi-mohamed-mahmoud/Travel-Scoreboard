@@ -3,7 +3,6 @@ import { index, jsonb, pgTable, timestamp, varchar, boolean, integer, text, seri
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Session storage table.
 export const sessions = pgTable(
   "sessions",
   {
@@ -14,7 +13,6 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)]
 );
 
-// User storage table.
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
@@ -22,7 +20,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
-  language: varchar("language").default("en"), // en, fr, ar
+  language: varchar("language").default("en"),
   isAdmin: boolean("is_admin").default(false),
   isVerified: boolean("is_verified").default(false),
   score: integer("score").default(0),
@@ -31,13 +29,23 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// OTP verification codes
 export const otpCodes = pgTable("otp_codes", {
   id: serial("id").primaryKey(),
-  identifier: varchar("identifier").notNull(), // email or phone
+  identifier: varchar("identifier").notNull(),
   code: varchar("code").notNull(),
-  type: varchar("type").notNull(), // 'email' or 'whatsapp'
+  type: varchar("type").notNull(),
   expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const adminActivityLogs = pgTable("admin_activity_logs", {
+  id: serial("id").primaryKey(),
+  adminId: varchar("admin_id").notNull(),
+  targetUserId: varchar("target_user_id"),
+  action: varchar("action").notNull(),
+  description: text("description"),
+  previousValues: jsonb("previous_values"),
+  newValues: jsonb("new_values"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -59,3 +67,4 @@ export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 export type OtpCode = typeof otpCodes.$inferSelect;
 export type InsertOtp = z.infer<typeof insertOtpSchema>;
+export type AdminActivityLog = typeof adminActivityLogs.$inferSelect;

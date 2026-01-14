@@ -163,7 +163,12 @@ export async function registerRoutes(
   // === Users API ===
   
   app.get(api.users.list.path, isAdmin, async (req, res) => {
-    const users = await storage.getAllUsers();
+    const { search, sortBy, sortOrder } = req.query;
+    const users = await storage.searchUsers(
+      (search as string) || '',
+      sortBy as 'score' | 'travelCount' | undefined,
+      (sortOrder as 'asc' | 'desc') || 'desc'
+    );
     res.json(users);
   });
 
@@ -190,11 +195,46 @@ export async function registerRoutes(
         delete (input as any).isAdmin;
       }
 
+      const targetUser = await storage.getUser(targetId);
+      const previousValues = targetUser ? {
+        firstName: targetUser.firstName,
+        lastName: targetUser.lastName,
+        email: targetUser.email,
+        phone: targetUser.phone,
+        score: targetUser.score,
+        travelCount: targetUser.travelCount,
+      } : null;
+
       const updated = await storage.updateUser(targetId, input);
+
+      if (currentUser?.isAdmin && targetId !== currentUser.id) {
+        await storage.logAdminActivity(
+          currentUser.id,
+          'UPDATE_USER',
+          targetId,
+          `Updated user ${updated.firstName || updated.email || updated.phone}`,
+          previousValues,
+          input
+        );
+      }
+
       res.json(updated);
     } catch (e) {
       res.status(404).json({ message: "User not found" });
     }
+  });
+
+  // === Admin API ===
+
+  app.get('/api/admin/stats', isAdmin, async (req, res) => {
+    const stats = await storage.getAdminStats();
+    res.json(stats);
+  });
+
+  app.get('/api/admin/activity', isAdmin, async (req, res) => {
+    const adminId = req.query.adminId as string | undefined;
+    const logs = await storage.getAdminActivityLogs(adminId);
+    res.json(logs);
   });
 
   return httpServer;
