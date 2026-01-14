@@ -1,4 +1,4 @@
-import { users, otpCodes, adminActivityLogs, type User, type UpsertUser, type OtpCode, type AdminActivityLog } from "@shared/models/auth";
+import { users, otpCodes, adminActivityLogs, appSettings, type User, type UpsertUser, type OtpCode, type AdminActivityLog, type AppSettings } from "@shared/models/auth";
 import { db } from "./db";
 import { eq, desc, and, gt, sql, or, ilike, asc } from "drizzle-orm";
 
@@ -16,6 +16,8 @@ export interface IStorage {
   logAdminActivity(adminId: string, action: string, targetUserId?: string, description?: string, previousValues?: any, newValues?: any): Promise<AdminActivityLog>;
   getAdminActivityLogs(adminId?: string): Promise<AdminActivityLog[]>;
   searchUsers(query: string, sortBy?: 'score' | 'travelCount', sortOrder?: 'asc' | 'desc'): Promise<User[]>;
+  getAppSettings(): Promise<AppSettings | undefined>;
+  updateAppSettings(updates: Partial<AppSettings>): Promise<AppSettings>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -173,6 +175,30 @@ export class DatabaseStorage implements IStorage {
       .from(adminActivityLogs)
       .orderBy(desc(adminActivityLogs.createdAt))
       .limit(100);
+  }
+
+  async getAppSettings(): Promise<AppSettings | undefined> {
+    const [settings] = await db.select().from(appSettings).limit(1);
+    return settings;
+  }
+
+  async updateAppSettings(updates: Partial<AppSettings>): Promise<AppSettings> {
+    const existing = await this.getAppSettings();
+    
+    if (existing) {
+      const [updated] = await db
+        .update(appSettings)
+        .set({ ...updates, updatedAt: new Date() })
+        .where(eq(appSettings.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db
+        .insert(appSettings)
+        .values({ ...updates, updatedAt: new Date() })
+        .returning();
+      return created;
+    }
   }
 }
 

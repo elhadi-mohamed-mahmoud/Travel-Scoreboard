@@ -49,6 +49,14 @@ export const adminActivityLogs = pgTable("admin_activity_logs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const appSettings = pgTable("app_settings", {
+  id: serial("id").primaryKey(),
+  logoUrl: varchar("logo_url"),
+  supportEmail: varchar("support_email"),
+  supportWhatsApp: varchar("support_whatsapp"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   email: true,
   phone: true,
@@ -68,3 +76,4 @@ export type User = typeof users.$inferSelect;
 export type OtpCode = typeof otpCodes.$inferSelect;
 export type InsertOtp = z.infer<typeof insertOtpSchema>;
 export type AdminActivityLog = typeof adminActivityLogs.$inferSelect;
+export type AppSettings = typeof appSettings.$inferSelect;
