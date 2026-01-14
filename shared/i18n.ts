@@ -2,7 +2,7 @@ export type Language = 'en' | 'fr' | 'ar';
 
 export const translations = {
   en: {
-    appName: 'TravelScore',
+    appName: 'Confort Voyage',
     loading: 'Loading...',
     save: 'Save',
     cancel: 'Cancel',
@@ -74,14 +74,14 @@ export const translations = {
     contactViaWhatsApp: 'Message us on WhatsApp',
     supportDescription: 'Have questions? Contact our support team directly via WhatsApp.',
     
-    welcome: 'Welcome to TravelScore',
+    welcome: 'Welcome to Confort Voyage',
     tagline: 'Track your travels and earn points',
     getStarted: 'Get Started',
     loginWithEmail: 'Login with Email',
     loginWithWhatsApp: 'Login with WhatsApp',
   },
   fr: {
-    appName: 'TravelScore',
+    appName: 'Confort Voyage',
     loading: 'Chargement...',
     save: 'Enregistrer',
     cancel: 'Annuler',
@@ -153,14 +153,14 @@ export const translations = {
     contactViaWhatsApp: 'Envoyez-nous un message sur WhatsApp',
     supportDescription: 'Vous avez des questions? Contactez notre équipe de support directement via WhatsApp.',
     
-    welcome: 'Bienvenue sur TravelScore',
+    welcome: 'Bienvenue sur Confort Voyage',
     tagline: 'Suivez vos voyages et gagnez des points',
     getStarted: 'Commencer',
     loginWithEmail: 'Connexion avec Email',
     loginWithWhatsApp: 'Connexion avec WhatsApp',
   },
   ar: {
-    appName: 'TravelScore',
+    appName: 'Confort Voyage',
     loading: 'جاري التحميل...',
     save: 'حفظ',
     cancel: 'إلغاء',
@@ -232,7 +232,7 @@ export const translations = {
     contactViaWhatsApp: 'راسلنا على واتساب',
     supportDescription: 'هل لديك أسئلة؟ تواصل مع فريق الدعم لدينا مباشرة عبر واتساب.',
     
-    welcome: 'مرحباً بك في TravelScore',
+    welcome: 'مرحباً بك في Confort Voyage',
     tagline: 'تتبع رحلاتك واكسب نقاطًا',
     getStarted: 'ابدأ الآن',
     loginWithEmail: 'تسجيل الدخول بالبريد الإلكتروني',

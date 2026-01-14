@@ -112,7 +112,7 @@ export default function Admin() {
   };
 
   const openWhatsApp = () => {
-    const message = encodeURIComponent("Hello, I need help with TravelScore app.");
+    const message = encodeURIComponent("Hello, I need help with Confort Voyage app.");
     window.open(`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${message}`, '_blank');
   };
 

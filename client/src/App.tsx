@@ -21,7 +21,7 @@ function ProtectedRoute({ component: Component, adminOnly = false }: { component
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-muted-foreground font-medium animate-pulse">Loading TravelScore...</p>
+          <p className="text-muted-foreground font-medium animate-pulse">Loading Confort Voyage...</p>
         </div>
       </div>
     );
