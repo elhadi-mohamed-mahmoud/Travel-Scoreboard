@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useUpdateUser } from "@/hooks/use-users";
 import { useLanguage } from "@/lib/language-context";
 import { Layout } from "@/components/ui/Layout";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { 
   Trophy, 
@@ -12,10 +12,14 @@ import {
   Settings,
   TrendingUp,
   Upload,
-  Camera
+  Camera,
+  Calendar,
+  Clock,
+  CheckCircle
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { 
   Dialog, 
   DialogContent, 
@@ -35,6 +39,57 @@ export default function Dashboard() {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { data: bookings } = useQuery({
+    queryKey: ['/api/me/bookings'],
+    queryFn: async () => {
+      const res = await fetch('/api/me/bookings', { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to fetch bookings');
+      return res.json();
+    },
+    enabled: !!user,
+  });
+
+  const categorizedBookings = (() => {
+    if (!bookings || bookings.length === 0) return { next: [], ongoing: [], past: [], upcoming: [] };
+    
+    const now = new Date();
+    const next: any[] = [];
+    const ongoing: any[] = [];
+    const past: any[] = [];
+    const upcoming: any[] = [];
+    
+    bookings.forEach((booking: any) => {
+      if (booking.status === 'cancelled') return;
+      
+      const departure = new Date(booking.departureAt);
+      const arrival = new Date(booking.arrivalAt);
+      const hoursUntilDeparture = (departure.getTime() - now.getTime()) / (1000 * 60 * 60);
+      const hoursSinceDeparture = (now.getTime() - departure.getTime()) / (1000 * 60 * 60);
+      
+      if (now > arrival) {
+        past.push(booking);
+      } else if (hoursSinceDeparture >= 0 && hoursSinceDeparture < 6) {
+        ongoing.push(booking);
+      } else if (hoursUntilDeparture > 0 && hoursUntilDeparture <= 6) {
+        next.push(booking);
+      } else if (hoursUntilDeparture > 6) {
+        upcoming.push(booking);
+      }
+    });
+    
+    return { 
+      next: next.sort((a, b) => new Date(a.departureAt).getTime() - new Date(b.departureAt).getTime()),
+      ongoing: ongoing.sort((a, b) => new Date(a.departureAt).getTime() - new Date(b.departureAt).getTime()),
+      past: past.sort((a, b) => new Date(b.departureAt).getTime() - new Date(a.departureAt).getTime()).slice(0, 3),
+      upcoming: upcoming.sort((a, b) => new Date(a.departureAt).getTime() - new Date(b.departureAt).getTime()).slice(0, 3),
+    };
+  })();
+
+  const hasTrips = categorizedBookings.next.length > 0 || 
+                   categorizedBookings.ongoing.length > 0 || 
+                   categorizedBookings.upcoming.length > 0 || 
+                   categorizedBookings.past.length > 0;
 
   useEffect(() => {
     if (user?.language) {
@@ -246,22 +301,156 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Recent Activity Placeholder */}
-        <div className="pt-6">
-          <h2 className="text-xl font-bold font-display mb-4">{t('recentActivity')}</h2>
-          <Card className="border-border/60 bg-white/50 dark:bg-black/20 backdrop-blur-sm">
-            <CardContent className="p-8 text-center text-muted-foreground flex flex-col items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-                <MapPin className="w-6 h-6 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="font-medium text-foreground">{t('noTrips')}</p>
-                <p className="text-sm">{t('tagline')}</p>
-              </div>
-            </CardContent>
-          </Card>
+        {/* Travel Trips Section */}
+        <div className="pt-6 space-y-6">
+          <h2 className="text-xl font-bold font-display">{t('myTrips')}</h2>
+          
+          {!hasTrips ? (
+            <Card className="border-border/60 bg-white/50 dark:bg-black/20 backdrop-blur-sm">
+              <CardContent className="p-8 text-center text-muted-foreground flex flex-col items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+                  <MapPin className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="font-medium text-foreground">{t('noBookings')}</p>
+                  <p className="text-sm">{t('tagline')}</p>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-6">
+              {/* Next Flight - Departing within 6h */}
+              {categorizedBookings.next.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-primary uppercase tracking-wider flex items-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    {t('nextFlight')}
+                  </h3>
+                  {categorizedBookings.next.map((booking: any) => (
+                    <TripCard key={booking.id} booking={booking} highlight="next" t={t} />
+                  ))}
+                </div>
+              )}
+
+              {/* Ongoing Flight - Departed <6h ago */}
+              {categorizedBookings.ongoing.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-2">
+                    <Plane className="w-4 h-4" />
+                    {t('ongoingFlight')}
+                  </h3>
+                  {categorizedBookings.ongoing.map((booking: any) => (
+                    <TripCard key={booking.id} booking={booking} highlight="ongoing" t={t} />
+                  ))}
+                </div>
+              )}
+
+              {/* Upcoming Trips */}
+              {categorizedBookings.upcoming.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                    <Calendar className="w-4 h-4" />
+                    {t('upcomingTrips')}
+                  </h3>
+                  {categorizedBookings.upcoming.map((booking: any) => (
+                    <TripCard key={booking.id} booking={booking} highlight="upcoming" t={t} />
+                  ))}
+                </div>
+              )}
+
+              {/* Past Trips */}
+              {categorizedBookings.past.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4" />
+                    {t('pastTrips')}
+                  </h3>
+                  {categorizedBookings.past.map((booking: any) => (
+                    <TripCard key={booking.id} booking={booking} highlight="past" t={t} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </Layout>
+  );
+}
+
+function TripCard({ booking, highlight, t }: { booking: any; highlight: 'next' | 'ongoing' | 'upcoming' | 'past'; t: (key: any) => string }) {
+  const departure = new Date(booking.departureAt);
+  const arrival = new Date(booking.arrivalAt);
+  const now = new Date();
+  
+  const hoursUntil = (departure.getTime() - now.getTime()) / (1000 * 60 * 60);
+  const minutesUntil = (departure.getTime() - now.getTime()) / (1000 * 60);
+  
+  let timeDisplay = '';
+  if (highlight === 'next') {
+    if (hoursUntil >= 1) {
+      timeDisplay = `${t('departsIn')} ${Math.floor(hoursUntil)}h ${Math.floor((hoursUntil % 1) * 60)}min`;
+    } else {
+      timeDisplay = `${t('departsIn')} ${Math.floor(minutesUntil)} min`;
+    }
+  } else if (highlight === 'ongoing') {
+    const hoursSince = -hoursUntil;
+    if (hoursSince >= 1) {
+      timeDisplay = `${t('departedAgo')} ${Math.floor(hoursSince)}h`;
+    } else {
+      timeDisplay = `${t('departedAgo')} ${Math.floor(-minutesUntil)} min`;
+    }
+  }
+  
+  const borderClass = {
+    next: 'border-l-4 border-l-primary',
+    ongoing: 'border-l-4 border-l-amber-500',
+    upcoming: 'border-l-4 border-l-muted-foreground/30',
+    past: 'border-l-4 border-l-green-500/50 opacity-75',
+  }[highlight];
+  
+  const bgClass = {
+    next: 'bg-primary/5',
+    ongoing: 'bg-amber-500/5',
+    upcoming: 'bg-background',
+    past: 'bg-muted/30',
+  }[highlight];
+
+  return (
+    <Card className={`${borderClass} ${bgClass} overflow-hidden`} data-testid={`trip-card-${booking.id}`}>
+      <CardContent className="p-4">
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <div className={`p-2 rounded-lg ${highlight === 'next' ? 'bg-primary/10' : highlight === 'ongoing' ? 'bg-amber-500/10' : 'bg-muted'}`}>
+              <Plane className={`w-5 h-5 ${highlight === 'next' ? 'text-primary' : highlight === 'ongoing' ? 'text-amber-600' : 'text-muted-foreground'}`} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 font-semibold">
+                <span>{booking.origin}</span>
+                <span className="text-muted-foreground">→</span>
+                <span>{booking.destination}</span>
+              </div>
+              <div className="text-sm text-muted-foreground flex items-center gap-2 flex-wrap">
+                <span>{departure.toLocaleDateString()} {departure.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                {booking.flightNumber && (
+                  <>
+                    <span className="text-muted-foreground/50">•</span>
+                    <span>{booking.airline || ''} {booking.flightNumber}</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+          {timeDisplay && (
+            <div className={`text-sm font-medium px-3 py-1 rounded-full ${
+              highlight === 'next' ? 'bg-primary/10 text-primary' : 
+              highlight === 'ongoing' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' : ''
+            }`}>
+              {timeDisplay}
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -24,7 +24,7 @@ import {
   DialogDescription,
   DialogFooter
 } from "@/components/ui/dialog";
-import { ShieldAlert, Search, Edit2, Users, Plane, History, ArrowUpDown, ExternalLink, Settings, Image, Mail, Phone, Save, Loader2, Upload } from "lucide-react";
+import { ShieldAlert, Search, Edit2, Users, Plane, History, ArrowUpDown, ExternalLink, Settings, Image, Mail, Phone, Save, Loader2, Upload, Plus, MapPin, Calendar, Trash2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
@@ -34,6 +34,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SiWhatsapp } from "react-icons/si";
 import { useAppSettings, useUpdateAppSettings } from "@/hooks/use-app-settings";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 const updateSchema = z.object({
   firstName: z.string().optional(),
@@ -45,6 +47,21 @@ const updateSchema = z.object({
 });
 
 type UpdateFormValues = z.infer<typeof updateSchema>;
+
+const bookingSchema = z.object({
+  userId: z.string().min(1, "User is required"),
+  origin: z.string().min(1, "Origin is required"),
+  destination: z.string().min(1, "Destination is required"),
+  departureAt: z.string().min(1, "Departure time is required"),
+  arrivalAt: z.string().min(1, "Arrival time is required"),
+  airline: z.string().optional(),
+  flightNumber: z.string().optional(),
+  bookingReference: z.string().optional(),
+  seatClass: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+type BookingFormValues = z.infer<typeof bookingSchema>;
 
 function useAdminStats() {
   return useQuery({
@@ -86,6 +103,10 @@ export default function Admin() {
   const [supportWhatsApp, setSupportWhatsApp] = useState(settings?.supportWhatsApp || '');
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
+  
+  const [addBookingOpen, setAddBookingOpen] = useState(false);
+  const [selectedUserForBooking, setSelectedUserForBooking] = useState<string>("");
+  const [viewingUserBookings, setViewingUserBookings] = useState<any>(null);
 
   useEffect(() => {
     if (settings) {
@@ -112,6 +133,50 @@ export default function Admin() {
   const { data: stats } = useAdminStats();
   const { data: activityLogs, refetch: refetchActivity } = useAdminActivity();
   const { mutate: updateUser, isPending: isUpdating } = useUpdateUser();
+  
+  const { data: userBookings, isLoading: bookingsLoading, refetch: refetchBookings } = useQuery({
+    queryKey: ['/api/users', viewingUserBookings?.id, 'bookings'],
+    queryFn: async () => {
+      if (!viewingUserBookings?.id) return [];
+      const res = await fetch(`/api/users/${viewingUserBookings.id}/bookings`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to fetch bookings');
+      return res.json();
+    },
+    enabled: !!viewingUserBookings?.id,
+  });
+  
+  const createBookingMutation = useMutation({
+    mutationFn: async (data: BookingFormValues) => {
+      const { userId, ...bookingData } = data;
+      return apiRequest('POST', `/api/users/${userId}/bookings`, bookingData);
+    },
+    onSuccess: () => {
+      toast({ title: t('success'), description: t('bookingAdded') });
+      setAddBookingOpen(false);
+      refetchActivity();
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/stats'] });
+      if (viewingUserBookings) {
+        refetchBookings();
+      }
+    },
+    onError: () => {
+      toast({ title: t('error'), description: 'Failed to create booking', variant: "destructive" });
+    }
+  });
+  
+  const deleteBookingMutation = useMutation({
+    mutationFn: async (bookingId: string) => {
+      return apiRequest('DELETE', `/api/bookings/${bookingId}`);
+    },
+    onSuccess: () => {
+      toast({ title: t('success'), description: t('bookingDeleted') });
+      refetchBookings();
+      refetchActivity();
+    },
+    onError: () => {
+      toast({ title: t('error'), description: 'Failed to delete booking', variant: "destructive" });
+    }
+  });
 
   if (currentUser && !currentUser.isAdmin) {
     setLocation("/dashboard");
@@ -267,6 +332,10 @@ export default function Admin() {
                 <History className="w-4 h-4" />
                 {t('activityHistory')}
               </TabsTrigger>
+              <TabsTrigger value="bookings" className="gap-2 flex-shrink-0" data-testid="tab-bookings">
+                <Plane className="w-4 h-4" />
+                {t('travelBookings')}
+              </TabsTrigger>
               <TabsTrigger value="settings" className="gap-2 flex-shrink-0" data-testid="tab-settings">
                 <Settings className="w-4 h-4" />
                 {t('settings')}
@@ -399,11 +468,13 @@ export default function Admin() {
                         <div className="flex-1">
                           <p className="font-medium">
                             {log.action === 'updateUser' ? t('actionUpdateUser') : 
-                             log.action === 'updateSettings' ? t('actionUpdateSettings') : log.action}
+                             log.action === 'updateSettings' ? t('actionUpdateSettings') : 
+                             log.action === 'addBooking' ? t('actionAddBooking') : log.action}
                           </p>
                           <p className="text-sm text-muted-foreground">
                             {log.action === 'updateUser' ? `${t('descriptionUpdateUser')}${log.description ? ` - ${log.description}` : ''}` : 
-                             log.action === 'updateSettings' ? t('descriptionUpdateSettings') : log.description}</p>
+                             log.action === 'updateSettings' ? t('descriptionUpdateSettings') : 
+                             log.action === 'addBooking' ? `${t('descriptionAddBooking')}${log.description ? ` - ${log.description}` : ''}` : log.description}</p>
                           <p className="text-xs text-muted-foreground mt-1">
                             {new Date(log.createdAt).toLocaleString()}
                           </p>
@@ -427,6 +498,133 @@ export default function Admin() {
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="bookings" className="space-y-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-4 flex-wrap">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Plane className="w-5 h-5" />
+                    {t('travelBookings')}
+                  </CardTitle>
+                  <CardDescription>
+                    {viewingUserBookings 
+                      ? `${viewingUserBookings.firstName} ${viewingUserBookings.lastName}` 
+                      : t('noUsersFound')}
+                  </CardDescription>
+                </div>
+                <div className="flex gap-2 flex-wrap">
+                  <Select value={viewingUserBookings?.id || ""} onValueChange={(id) => {
+                    const user = users?.find((u: any) => u.id === id);
+                    setViewingUserBookings(user || null);
+                  }}>
+                    <SelectTrigger className="w-48" data-testid="select-user-bookings">
+                      <SelectValue placeholder={t('user')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {users?.map((u: any) => (
+                        <SelectItem key={u.id} value={u.id}>
+                          {u.firstName} {u.lastName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button onClick={() => setAddBookingOpen(true)} data-testid="button-add-booking">
+                    <Plus className="w-4 h-4 mr-2" />
+                    {t('addBooking')}
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {!viewingUserBookings ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    {t('noUsersFound')}
+                  </div>
+                ) : bookingsLoading ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Loader2 className="w-6 h-6 animate-spin mx-auto" />
+                    {t('loading')}
+                  </div>
+                ) : userBookings?.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    {t('noBookings')}
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {userBookings?.map((booking: any) => {
+                      const departure = new Date(booking.departureAt);
+                      const arrival = new Date(booking.arrivalAt);
+                      const now = new Date();
+                      const hoursUntilDeparture = (departure.getTime() - now.getTime()) / (1000 * 60 * 60);
+                      const hoursSinceDeparture = (now.getTime() - departure.getTime()) / (1000 * 60 * 60);
+                      
+                      let statusLabel = t('scheduled');
+                      let statusColor = "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300";
+                      
+                      if (now > arrival) {
+                        statusLabel = t('completed');
+                        statusColor = "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300";
+                      } else if (hoursSinceDeparture >= 0 && hoursSinceDeparture < 6) {
+                        statusLabel = t('inProgress');
+                        statusColor = "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300";
+                      } else if (hoursUntilDeparture > 0 && hoursUntilDeparture <= 6) {
+                        statusLabel = t('nextFlight');
+                        statusColor = "bg-primary/10 text-primary";
+                      }
+                      
+                      if (booking.status === 'cancelled') {
+                        statusLabel = t('cancelled');
+                        statusColor = "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300";
+                      }
+                      
+                      return (
+                        <div key={booking.id} className="flex items-start gap-4 p-4 bg-muted/30 rounded-lg" data-testid={`booking-${booking.id}`}>
+                          <div className="p-2 bg-primary/10 rounded-lg">
+                            <Plane className="w-5 h-5 text-primary" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-semibold">{booking.origin}</span>
+                              <span className="text-muted-foreground">→</span>
+                              <span className="font-semibold">{booking.destination}</span>
+                              <span className={`px-2 py-0.5 rounded-full text-xs ${statusColor}`}>
+                                {statusLabel}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground flex-wrap">
+                              <div className="flex items-center gap-1">
+                                <Calendar className="w-3 h-3" />
+                                {departure.toLocaleDateString()} {departure.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </div>
+                              {booking.flightNumber && (
+                                <span>{booking.airline || ''} {booking.flightNumber}</span>
+                              )}
+                              {booking.seatClass && (
+                                <span>{booking.seatClass}</span>
+                              )}
+                            </div>
+                            {booking.notes && (
+                              <p className="mt-2 text-sm text-muted-foreground">{booking.notes}</p>
+                            )}
+                          </div>
+                          <Button 
+                            size="icon" 
+                            variant="ghost" 
+                            className="text-destructive hover:bg-destructive/10"
+                            onClick={() => deleteBookingMutation.mutate(booking.id)}
+                            disabled={deleteBookingMutation.isPending}
+                            data-testid={`button-delete-booking-${booking.id}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </CardContent>
@@ -575,6 +773,15 @@ export default function Admin() {
           }}
           isPending={isUpdating}
         />
+        
+        <AddBookingDialog 
+          isOpen={addBookingOpen}
+          onClose={() => setAddBookingOpen(false)}
+          users={users || []}
+          selectedUserId={selectedUserForBooking || viewingUserBookings?.id}
+          onSubmit={(data) => createBookingMutation.mutate(data)}
+          isPending={createBookingMutation.isPending}
+        />
       </div>
     </Layout>
   );
@@ -650,6 +857,175 @@ function EditUserDialog({ user, isOpen, onClose, onUpdate, isPending }: {
             <Button type="button" variant="ghost" onClick={onClose}>{t('cancel')}</Button>
             <Button type="submit" disabled={isPending} data-testid="button-save-user">
               {isPending ? t('loading') : t('saveChanges')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AddBookingDialog({ 
+  isOpen, 
+  onClose, 
+  users, 
+  selectedUserId,
+  onSubmit, 
+  isPending 
+}: { 
+  isOpen: boolean; 
+  onClose: () => void; 
+  users: any[];
+  selectedUserId?: string;
+  onSubmit: (data: BookingFormValues) => void; 
+  isPending: boolean;
+}) {
+  const { t } = useLanguage();
+  
+  const form = useForm<BookingFormValues>({
+    resolver: zodResolver(bookingSchema),
+    defaultValues: {
+      userId: selectedUserId || '',
+      origin: '',
+      destination: '',
+      departureAt: '',
+      arrivalAt: '',
+      airline: '',
+      flightNumber: '',
+      bookingReference: '',
+      seatClass: '',
+      notes: '',
+    }
+  });
+
+  useEffect(() => {
+    if (selectedUserId) {
+      form.setValue('userId', selectedUserId);
+    }
+  }, [selectedUserId, form]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      form.reset({
+        userId: selectedUserId || '',
+        origin: '',
+        destination: '',
+        departureAt: '',
+        arrivalAt: '',
+        airline: '',
+        flightNumber: '',
+        bookingReference: '',
+        seatClass: '',
+        notes: '',
+      });
+    }
+  }, [isOpen, selectedUserId, form]);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{t('addBooking')}</DialogTitle>
+          <DialogDescription>
+            {t('travelBookings')}
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-2">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">{t('user')}</label>
+            <Select 
+              value={form.watch('userId')} 
+              onValueChange={(val) => form.setValue('userId', val)}
+            >
+              <SelectTrigger data-testid="select-booking-user">
+                <SelectValue placeholder={t('user')} />
+              </SelectTrigger>
+              <SelectContent>
+                {users.map((u: any) => (
+                  <SelectItem key={u.id} value={u.id}>
+                    {u.firstName} {u.lastName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {form.formState.errors.userId && (
+              <p className="text-xs text-destructive">{form.formState.errors.userId.message}</p>
+            )}
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{t('origin')}</label>
+              <Input {...form.register("origin")} placeholder="Paris CDG" data-testid="input-booking-origin" />
+              {form.formState.errors.origin && (
+                <p className="text-xs text-destructive">{form.formState.errors.origin.message}</p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{t('destination')}</label>
+              <Input {...form.register("destination")} placeholder="New York JFK" data-testid="input-booking-destination" />
+              {form.formState.errors.destination && (
+                <p className="text-xs text-destructive">{form.formState.errors.destination.message}</p>
+              )}
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{t('departureAt')}</label>
+              <Input 
+                type="datetime-local" 
+                {...form.register("departureAt")} 
+                data-testid="input-booking-departure"
+              />
+              {form.formState.errors.departureAt && (
+                <p className="text-xs text-destructive">{form.formState.errors.departureAt.message}</p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{t('arrivalAt')}</label>
+              <Input 
+                type="datetime-local" 
+                {...form.register("arrivalAt")} 
+                data-testid="input-booking-arrival"
+              />
+              {form.formState.errors.arrivalAt && (
+                <p className="text-xs text-destructive">{form.formState.errors.arrivalAt.message}</p>
+              )}
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{t('airline')}</label>
+              <Input {...form.register("airline")} placeholder="Air France" data-testid="input-booking-airline" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{t('flightNumber')}</label>
+              <Input {...form.register("flightNumber")} placeholder="AF123" data-testid="input-booking-flight" />
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{t('bookingReference')}</label>
+              <Input {...form.register("bookingReference")} placeholder="ABC123" data-testid="input-booking-reference" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">{t('seatClass')}</label>
+              <Input {...form.register("seatClass")} placeholder="Business" data-testid="input-booking-class" />
+            </div>
+          </div>
+          
+          <div className="space-y-2">
+            <label className="text-sm font-medium">{t('notes')}</label>
+            <Input {...form.register("notes")} placeholder="" data-testid="input-booking-notes" />
+          </div>
+          
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>{t('cancel')}</Button>
+            <Button type="submit" disabled={isPending} data-testid="button-save-booking">
+              {isPending ? t('loading') : t('save')}
             </Button>
           </DialogFooter>
         </form>
