@@ -24,8 +24,8 @@ import {
   DialogDescription,
   DialogFooter
 } from "@/components/ui/dialog";
-import { ShieldAlert, Search, Edit2, Users, Plane, History, ArrowUpDown, ExternalLink, Settings, Image, Mail, Phone, Save, Loader2 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { ShieldAlert, Search, Edit2, Users, Plane, History, ArrowUpDown, ExternalLink, Settings, Image, Mail, Phone, Save, Loader2, Upload } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { z } from "zod";
@@ -84,6 +84,8 @@ export default function Admin() {
   const [logoUrl, setLogoUrl] = useState(settings?.logoUrl || '');
   const [supportEmail, setSupportEmail] = useState(settings?.supportEmail || '');
   const [supportWhatsApp, setSupportWhatsApp] = useState(settings?.supportWhatsApp || '');
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (settings) {
@@ -129,6 +131,59 @@ export default function Admin() {
     const whatsappNumber = settings?.supportWhatsApp || "1234567890";
     const message = encodeURIComponent("Hello, I need help with Confort Voyage app.");
     window.open(`https://wa.me/${whatsappNumber}?text=${message}`, '_blank');
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({ title: t('error'), description: "Please select an image file", variant: "destructive" });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: t('error'), description: "Image must be less than 5MB", variant: "destructive" });
+      return;
+    }
+
+    setIsUploadingLogo(true);
+
+    try {
+      const response = await fetch("/api/uploads/request-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name: `logo-${Date.now()}-${file.name}`,
+          size: file.size,
+          contentType: file.type,
+        }),
+      });
+
+      if (!response.ok) throw new Error("Failed to get upload URL");
+
+      const { uploadURL, objectPath } = await response.json();
+
+      const uploadResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+      });
+
+      if (!uploadResponse.ok) throw new Error("Failed to upload file");
+
+      setLogoUrl(objectPath);
+      toast({ title: "Success", description: "Logo uploaded successfully" });
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({ title: t('error'), description: "Failed to upload logo", variant: "destructive" });
+    } finally {
+      setIsUploadingLogo(false);
+      if (logoInputRef.current) {
+        logoInputRef.current.value = '';
+      }
+    }
   };
 
   const handleSaveSettings = async () => {
@@ -384,20 +439,48 @@ export default function Admin() {
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-2">
-                  <Label htmlFor="logoUrl" className="flex items-center gap-2">
+                  <Label className="flex items-center gap-2">
                     <Image className="w-4 h-4" />
-                    Logo URL
+                    Logo
                   </Label>
-                  <Input
-                    id="logoUrl"
-                    placeholder="https://example.com/logo.png"
-                    value={logoUrl}
-                    onChange={(e) => setLogoUrl(e.target.value)}
-                    data-testid="input-logo-url"
-                  />
+                  <div className="flex items-center gap-4">
+                    <input
+                      type="file"
+                      ref={logoInputRef}
+                      onChange={handleLogoUpload}
+                      accept="image/*"
+                      className="hidden"
+                      data-testid="input-logo-file"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => logoInputRef.current?.click()}
+                      disabled={isUploadingLogo}
+                      data-testid="button-upload-logo"
+                    >
+                      {isUploadingLogo ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
+                        <Upload className="w-4 h-4 mr-2" />
+                      )}
+                      {isUploadingLogo ? "Uploading..." : "Upload Logo"}
+                    </Button>
+                    {logoUrl && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setLogoUrl('')}
+                        data-testid="button-remove-logo"
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </div>
                   {logoUrl && (
                     <div className="mt-2 p-4 bg-muted/30 rounded-lg">
-                      <p className="text-sm text-muted-foreground mb-2">Preview:</p>
+                      <p className="text-sm text-muted-foreground mb-2">Current Logo:</p>
                       <img 
                         src={logoUrl} 
                         alt="Logo preview" 
