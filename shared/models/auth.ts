@@ -57,6 +57,23 @@ export const appSettings = pgTable("app_settings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const travelBookings = pgTable("travel_bookings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  origin: varchar("origin").notNull(),
+  destination: varchar("destination").notNull(),
+  departureAt: timestamp("departure_at").notNull(),
+  arrivalAt: timestamp("arrival_at").notNull(),
+  airline: varchar("airline"),
+  flightNumber: varchar("flight_number"),
+  bookingReference: varchar("booking_reference"),
+  seatClass: varchar("seat_class"),
+  notes: text("notes"),
+  status: varchar("status").default("scheduled"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   email: true,
   phone: true,
@@ -71,9 +88,17 @@ export const insertOtpSchema = createInsertSchema(otpCodes).pick({
   type: true,
 });
 
+export const insertTravelBookingSchema = createInsertSchema(travelBookings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 export type OtpCode = typeof otpCodes.$inferSelect;
 export type InsertOtp = z.infer<typeof insertOtpSchema>;
 export type AdminActivityLog = typeof adminActivityLogs.$inferSelect;
 export type AppSettings = typeof appSettings.$inferSelect;
+export type TravelBooking = typeof travelBookings.$inferSelect;
+export type InsertTravelBooking = z.infer<typeof insertTravelBookingSchema>;
