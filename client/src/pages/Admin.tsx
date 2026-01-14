@@ -133,7 +133,7 @@ export default function Admin() {
                   <Users className="w-6 h-6 text-primary" />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Users</p>
+                  <p className="text-sm text-muted-foreground">{t('totalUsers')}</p>
                   <p className="text-3xl font-bold" data-testid="text-total-users">{stats?.totalUsers || 0}</p>
                 </div>
               </div>
@@ -147,7 +147,7 @@ export default function Admin() {
                   <Plane className="w-6 h-6 text-secondary" />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Travels</p>
+                  <p className="text-sm text-muted-foreground">{t('totalTravels')}</p>
                   <p className="text-3xl font-bold" data-testid="text-total-travels">{stats?.totalTravels || 0}</p>
                 </div>
               </div>
@@ -180,7 +180,7 @@ export default function Admin() {
             </TabsTrigger>
             <TabsTrigger value="activity" className="gap-2">
               <History className="w-4 h-4" />
-              Activity History
+              {t('activityHistory')}
             </TabsTrigger>
           </TabsList>
 
@@ -190,7 +190,7 @@ export default function Admin() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Search by name, email, or phone..." 
+                  placeholder={t('searchUsers')} 
                   className="pl-9 bg-white dark:bg-black/20"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -199,7 +199,7 @@ export default function Admin() {
               </div>
               <Select value={sortBy} onValueChange={(v) => { setSortBy(v); setSortOrder('desc'); }}>
                 <SelectTrigger className="w-48" data-testid="select-sort-by">
-                  <SelectValue placeholder="Sort by..." />
+                  <SelectValue placeholder={t('sortBy')} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="score">{t('yourScore')}</SelectItem>
@@ -241,7 +241,7 @@ export default function Admin() {
                           {sortBy === 'travelCount' && <ArrowUpDown className="w-3 h-3" />}
                         </div>
                       </TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-right">{t('actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -276,7 +276,7 @@ export default function Admin() {
                     {users?.length === 0 && (
                       <TableRow>
                         <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                          No users found
+                          {t('noUsersFound')}
                         </TableCell>
                       </TableRow>
                     )}
@@ -291,13 +291,13 @@ export default function Admin() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <History className="w-5 h-5" />
-                  Change History
+                  {t('changeHistory')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 {activityLogs?.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
-                    No activity recorded yet
+                    {t('noActivityYet')}
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -314,7 +314,7 @@ export default function Admin() {
                           </p>
                           {log.newValues && (
                             <div className="mt-2 text-xs bg-background p-2 rounded border">
-                              <strong>Changes:</strong> {JSON.stringify(log.newValues)}
+                              <strong>{t('changes')}:</strong> {JSON.stringify(log.newValues)}
                             </div>
                           )}
                         </div>
