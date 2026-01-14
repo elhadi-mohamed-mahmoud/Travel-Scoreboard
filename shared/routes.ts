@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { users, messages, insertMessageSchema } from './models/auth';
+import { users } from './models/auth';
 
 export const errorSchemas = {
   validation: z.object({
@@ -18,6 +18,51 @@ export const errorSchemas = {
 };
 
 export const api = {
+  auth: {
+    sendOtp: {
+      method: 'POST' as const,
+      path: '/api/auth/send-otp',
+      input: z.object({
+        identifier: z.string(), // email or phone
+        type: z.enum(['email', 'whatsapp']),
+        language: z.enum(['en', 'fr', 'ar']).optional(),
+      }),
+      responses: {
+        200: z.object({ message: z.string(), success: z.boolean() }),
+        400: errorSchemas.validation,
+      },
+    },
+    verifyOtp: {
+      method: 'POST' as const,
+      path: '/api/auth/verify-otp',
+      input: z.object({
+        identifier: z.string(),
+        code: z.string(),
+        firstName: z.string().optional(),
+        lastName: z.string().optional(),
+        language: z.enum(['en', 'fr', 'ar']).optional(),
+      }),
+      responses: {
+        200: z.object({ success: z.boolean(), user: z.custom<typeof users.$inferSelect>() }),
+        400: errorSchemas.validation,
+      },
+    },
+    me: {
+      method: 'GET' as const,
+      path: '/api/auth/me',
+      responses: {
+        200: z.custom<typeof users.$inferSelect>().nullable(),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    logout: {
+      method: 'POST' as const,
+      path: '/api/auth/logout',
+      responses: {
+        200: z.object({ success: z.boolean() }),
+      },
+    },
+  },
   users: {
     list: {
       method: 'GET' as const,
@@ -43,29 +88,13 @@ export const api = {
         travelCount: z.number().optional(),
         isAdmin: z.boolean().optional(),
         profileImageUrl: z.string().optional(),
+        firstName: z.string().optional(),
+        lastName: z.string().optional(),
+        language: z.enum(['en', 'fr', 'ar']).optional(),
       }),
       responses: {
         200: z.custom<typeof users.$inferSelect>(),
         404: errorSchemas.notFound,
-        401: errorSchemas.unauthorized,
-      },
-    },
-  },
-  messages: {
-    list: {
-      method: 'GET' as const,
-      path: '/api/messages',
-      responses: {
-        200: z.array(z.custom<typeof messages.$inferSelect & { user?: typeof users.$inferSelect }>()),
-        401: errorSchemas.unauthorized,
-      },
-    },
-    create: {
-      method: 'POST' as const,
-      path: '/api/messages',
-      input: insertMessageSchema,
-      responses: {
-        201: z.custom<typeof messages.$inferSelect>(),
         401: errorSchemas.unauthorized,
       },
     },
@@ -86,5 +115,3 @@ export function buildUrl(path: string, params?: Record<string, string | number>)
 
 export type UserResponse = z.infer<typeof api.users.get.responses[200]>;
 export type UpdateUserInput = z.infer<typeof api.users.update.input>;
-export type MessageResponse = z.infer<typeof api.messages.create.responses[201]>;
-export type CreateMessageInput = z.infer<typeof api.messages.create.input>;

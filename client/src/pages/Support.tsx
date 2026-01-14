@@ -1,153 +1,91 @@
-import { useAuth } from "@/hooks/use-auth";
-import { useCreateMessage } from "@/hooks/use-messages";
 import { Layout } from "@/components/ui/Layout";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { LifeBuoy, Send, Mail, MessageSquare } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { Phone, MessageCircle, Mail, LifeBuoy, ExternalLink } from "lucide-react";
+import { useLanguage } from "@/lib/language-context";
+import { SiWhatsapp } from "react-icons/si";
 
-const messageSchema = z.object({
-  subject: z.string().min(5, "Subject must be at least 5 characters"),
-  content: z.string().min(10, "Message must be at least 10 characters"),
-});
-
-type MessageFormValues = z.infer<typeof messageSchema>;
+const SUPPORT_WHATSAPP_NUMBER = "1234567890";
 
 export default function Support() {
-  const { user } = useAuth();
-  const { mutate: sendMessage, isPending } = useCreateMessage();
-  const { toast } = useToast();
-  const [isSuccess, setIsSuccess] = useState(false);
+  const { t } = useLanguage();
 
-  const form = useForm<MessageFormValues>({
-    resolver: zodResolver(messageSchema),
-  });
-
-  const onSubmit = (data: MessageFormValues) => {
-    sendMessage(
-      { ...data, userId: user?.id },
-      {
-        onSuccess: () => {
-          setIsSuccess(true);
-          form.reset();
-        },
-        onError: () => {
-          toast({ title: "Error", description: "Failed to send message. Please try again.", variant: "destructive" });
-        }
-      }
-    );
+  const openWhatsApp = () => {
+    const message = encodeURIComponent("Hello, I need help with TravelScore app.");
+    window.open(`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${message}`, '_blank');
   };
 
   return (
     <Layout>
       <div className="max-w-3xl mx-auto">
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-display font-bold mb-2">How can we help?</h1>
-          <p className="text-muted-foreground">We're here to support your travel journey.</p>
+          <h1 className="text-3xl font-display font-bold mb-2">{t('support')}</h1>
+          <p className="text-muted-foreground">{t('supportDescription')}</p>
         </div>
 
-        {isSuccess ? (
-          <Card className="border-green-100 bg-green-50/50 dark:bg-green-900/10">
-            <CardContent className="pt-6 flex flex-col items-center text-center py-12">
-              <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mb-6 text-green-600 dark:text-green-400">
-                <Send className="w-8 h-8" />
-              </div>
-              <h3 className="text-2xl font-bold font-display text-green-900 dark:text-green-100 mb-2">Message Sent!</h3>
-              <p className="text-green-800/80 dark:text-green-200/80 mb-6 max-w-sm">
-                Thanks for reaching out. Our support team will get back to you at <strong>{user?.email}</strong> shortly.
-              </p>
-              <Button onClick={() => setIsSuccess(false)} variant="outline" className="bg-white hover:bg-green-50">
-                Send another message
+        <div className="grid gap-6">
+          <Card className="border-green-200 dark:border-green-900/50 bg-gradient-to-br from-green-50 to-white dark:from-green-950/20 dark:to-card shadow-lg overflow-hidden">
+            <CardHeader className="pb-4">
+              <CardTitle className="flex items-center gap-3 text-green-700 dark:text-green-400">
+                <div className="w-12 h-12 rounded-xl bg-green-500 flex items-center justify-center text-white shadow-lg shadow-green-500/30">
+                  <SiWhatsapp className="w-6 h-6" />
+                </div>
+                {t('contactViaWhatsApp')}
+              </CardTitle>
+              <CardDescription className="text-green-600/80 dark:text-green-400/80">
+                {t('supportDescription')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button 
+                onClick={openWhatsApp}
+                className="w-full h-14 text-lg bg-green-500 hover:bg-green-600 text-white shadow-lg shadow-green-500/25"
+                data-testid="button-whatsapp-support"
+              >
+                <SiWhatsapp className="w-5 h-5 mr-3" />
+                {t('contactViaWhatsApp')}
+                <ExternalLink className="w-4 h-4 ml-auto" />
               </Button>
             </CardContent>
           </Card>
-        ) : (
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="md:col-span-2">
-              <Card className="border-border shadow-md">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <MessageSquare className="w-5 h-5 text-primary" />
-                    Contact Support
-                  </CardTitle>
-                  <CardDescription>
-                    Send us a direct message and we'll respond within 24 hours.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Subject</label>
-                      <Input placeholder="Issue with score update..." {...form.register("subject")} />
-                      {form.formState.errors.subject && (
-                        <p className="text-xs text-destructive">{form.formState.errors.subject.message}</p>
-                      )}
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Message</label>
-                      <Textarea 
-                        placeholder="Describe your issue or question..." 
-                        className="min-h-[150px] resize-none"
-                        {...form.register("content")} 
-                      />
-                      {form.formState.errors.content && (
-                        <p className="text-xs text-destructive">{form.formState.errors.content.message}</p>
-                      )}
-                    </div>
 
-                    <Button type="submit" className="w-full" disabled={isPending}>
-                      {isPending ? "Sending..." : "Send Message"}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="space-y-6">
-              <Card className="bg-primary/5 border-primary/10">
-                <CardContent className="pt-6">
-                  <div className="flex items-start gap-4">
-                    <div className="p-2 bg-primary/10 rounded-lg text-primary">
-                      <Mail className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-sm mb-1">Email Us Directly</h4>
-                      <p className="text-sm text-muted-foreground mb-3">
-                        Prefer email? You can reach us at:
-                      </p>
-                      <a href="mailto:support@travelscore.app" className="text-primary font-medium hover:underline text-sm">
-                        support@travelscore.app
-                      </a>
-                    </div>
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card className="bg-primary/5 border-primary/10">
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-4">
+                  <div className="p-3 bg-primary/10 rounded-xl text-primary">
+                    <Mail className="w-5 h-5" />
                   </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-secondary/5 border-secondary/10">
-                <CardContent className="pt-6">
-                  <div className="flex items-start gap-4">
-                    <div className="p-2 bg-secondary/10 rounded-lg text-secondary">
-                      <LifeBuoy className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-sm mb-1">FAQ</h4>
-                      <p className="text-sm text-muted-foreground">
-                        Have you checked our FAQ? Most common questions about scoring are answered there.
-                      </p>
-                    </div>
+                  <div>
+                    <h4 className="font-bold mb-1">{t('email')}</h4>
+                    <p className="text-sm text-muted-foreground mb-3">
+                      Prefer email? Reach us at:
+                    </p>
+                    <a href="mailto:support@travelscore.app" className="text-primary font-medium hover:underline text-sm">
+                      support@travelscore.app
+                    </a>
                   </div>
-                </CardContent>
-              </Card>
-            </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-secondary/5 border-secondary/10">
+              <CardContent className="pt-6">
+                <div className="flex items-start gap-4">
+                  <div className="p-3 bg-secondary/10 rounded-xl text-secondary">
+                    <LifeBuoy className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold mb-1">FAQ</h4>
+                    <p className="text-sm text-muted-foreground">
+                      Check our FAQ for answers to common questions about scoring and travels.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
-        )}
+        </div>
       </div>
     </Layout>
   );

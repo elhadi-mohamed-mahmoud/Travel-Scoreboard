@@ -57,7 +57,7 @@ export function useUpdateUser() {
       queryClient.invalidateQueries({ queryKey: [api.users.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.users.get.path, data.id] });
       // Invalidate current user if they updated themselves
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
     },
   });
 }

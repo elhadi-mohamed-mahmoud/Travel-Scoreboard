@@ -148,7 +148,13 @@ export default function Admin() {
   );
 }
 
-function EditUserDialog({ user, isOpen, onClose, onUpdate, isPending }: any) {
+function EditUserDialog({ user, isOpen, onClose, onUpdate, isPending }: { 
+  user: any; 
+  isOpen: boolean; 
+  onClose: () => void; 
+  onUpdate: (data: UpdateFormValues) => void; 
+  isPending: boolean;
+}) {
   const form = useForm<UpdateFormValues>({
     resolver: zodResolver(updateSchema),
     defaultValues: {
