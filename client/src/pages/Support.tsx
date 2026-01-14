@@ -1,18 +1,21 @@
 import { Layout } from "@/components/ui/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Phone, MessageCircle, Mail, LifeBuoy, ExternalLink } from "lucide-react";
+import { Mail, LifeBuoy, ExternalLink, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/language-context";
 import { SiWhatsapp } from "react-icons/si";
-
-const SUPPORT_WHATSAPP_NUMBER = "1234567890";
+import { useAppSettings } from "@/hooks/use-app-settings";
 
 export default function Support() {
   const { t } = useLanguage();
+  const { settings, isLoading } = useAppSettings();
+
+  const supportWhatsApp = settings?.supportWhatsApp || "1234567890";
+  const supportEmail = settings?.supportEmail || "support@confortvoyage.app";
 
   const openWhatsApp = () => {
     const message = encodeURIComponent("Hello, I need help with Confort Voyage app.");
-    window.open(`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${message}`, '_blank');
+    window.open(`https://wa.me/${supportWhatsApp}?text=${message}`, '_blank');
   };
 
   return (
@@ -61,8 +64,8 @@ export default function Support() {
                     <p className="text-sm text-muted-foreground mb-3">
                       Prefer email? Reach us at:
                     </p>
-                    <a href="mailto:support@travelscore.app" className="text-primary font-medium hover:underline text-sm">
-                      support@travelscore.app
+                    <a href={`mailto:${supportEmail}`} className="text-primary font-medium hover:underline text-sm">
+                      {supportEmail}
                     </a>
                   </div>
                 </div>

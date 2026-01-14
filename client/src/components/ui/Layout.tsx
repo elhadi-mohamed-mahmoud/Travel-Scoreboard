@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/lib/language-context";
+import { useAppSettings } from "@/hooks/use-app-settings";
 import { 
   LayoutDashboard, 
   Shield, 
@@ -20,6 +21,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { user, logout } = useAuth();
   const { t } = useLanguage();
+  const { settings } = useAppSettings();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const isActive = (path: string) => location === path;
@@ -38,9 +40,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex justify-between h-16 items-center">
             {/* Logo */}
             <div className="flex-shrink-0 flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-white shadow-lg shadow-primary/20">
-                <Map className="w-5 h-5" />
-              </div>
+              {settings?.logoUrl ? (
+                <img 
+                  src={settings.logoUrl} 
+                  alt="Confort Voyage" 
+                  className="h-8 w-auto object-contain"
+                  data-testid="img-app-logo"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-white shadow-lg shadow-primary/20">
+                  <Map className="w-5 h-5" />
+                </div>
+              )}
               <span className="font-display font-bold text-xl tracking-tight hidden sm:block">
                 Confort <span className="text-primary">Voyage</span>
               </span>
