@@ -257,20 +257,22 @@ export default function Admin() {
         </div>
 
         <Tabs defaultValue="users" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="users" className="gap-2">
-              <Users className="w-4 h-4" />
-              {t('allUsers')}
-            </TabsTrigger>
-            <TabsTrigger value="activity" className="gap-2">
-              <History className="w-4 h-4" />
-              {t('activityHistory')}
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="gap-2" data-testid="tab-settings">
-              <Settings className="w-4 h-4" />
-              {t('settings')}
-            </TabsTrigger>
-          </TabsList>
+          <div className="overflow-x-auto">
+            <TabsList className="inline-flex w-auto min-w-full whitespace-nowrap">
+              <TabsTrigger value="users" className="gap-2 flex-shrink-0">
+                <Users className="w-4 h-4" />
+                {t('allUsers')}
+              </TabsTrigger>
+              <TabsTrigger value="activity" className="gap-2 flex-shrink-0">
+                <History className="w-4 h-4" />
+                {t('activityHistory')}
+              </TabsTrigger>
+              <TabsTrigger value="settings" className="gap-2 flex-shrink-0" data-testid="tab-settings">
+                <Settings className="w-4 h-4" />
+                {t('settings')}
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="users" className="space-y-4">
             {/* Search and Sort Controls */}
@@ -395,8 +397,13 @@ export default function Admin() {
                           <Edit2 className="w-5 h-5 text-primary" />
                         </div>
                         <div className="flex-1">
-                          <p className="font-medium">{log.action}</p>
-                          <p className="text-sm text-muted-foreground">{log.description}</p>
+                          <p className="font-medium">
+                            {log.action === 'updateUser' ? t('actionUpdateUser') : 
+                             log.action === 'updateSettings' ? t('actionUpdateSettings') : log.action}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {log.action === 'updateUser' ? `${t('descriptionUpdateUser')}${log.description ? ` - ${log.description}` : ''}` : 
+                             log.action === 'updateSettings' ? t('descriptionUpdateSettings') : log.description}</p>
                           <p className="text-xs text-muted-foreground mt-1">
                             {new Date(log.createdAt).toLocaleString()}
                           </p>

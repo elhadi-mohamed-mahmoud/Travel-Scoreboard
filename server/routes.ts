@@ -232,9 +232,9 @@ export async function registerRoutes(
       if (currentUser?.isAdmin) {
         await storage.logAdminActivity(
           currentUser.id,
-          'UPDATE_USER',
+          'updateUser',
           targetId,
-          `Updated user ${updated.firstName || updated.email || updated.phone}`,
+          updated.firstName || updated.email || updated.phone || '',
           previousValues,
           input
         );
@@ -282,9 +282,9 @@ export async function registerRoutes(
       const adminId = req.session!.userId!;
       await storage.logAdminActivity(
         adminId,
-        'UPDATE_SETTINGS',
+        'updateSettings',
         undefined,
-        'Updated app settings',
+        '',
         undefined,
         input
       );
