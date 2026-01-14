@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useLanguage } from "@/lib/language-context";
 import { useToast } from "@/hooks/use-toast";
+import { useAppSettings } from "@/hooks/use-app-settings";
 import type { Language } from "@shared/i18n";
 
 type AuthStep = 'welcome' | 'choose-flow' | 'method' | 'register-input' | 'login-input' | 'verify';
@@ -18,6 +19,7 @@ export default function Landing() {
   const [_, setLocation] = useLocation();
   const { language, setLanguage, t } = useLanguage();
   const { toast } = useToast();
+  const { settings } = useAppSettings();
 
   const [step, setStep] = useState<AuthStep>('welcome');
   const [authFlow, setAuthFlow] = useState<AuthFlow>('login');
@@ -138,9 +140,18 @@ export default function Landing() {
 
         <header className="relative z-10 w-full px-6 py-6 flex justify-between items-center max-w-7xl mx-auto">
           <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-primary/80 flex items-center justify-center text-white shadow-lg shadow-primary/20">
-              <Map className="w-6 h-6" />
-            </div>
+            {settings?.logoUrl ? (
+              <img 
+                src={settings.logoUrl} 
+                alt="Confort Voyage" 
+                className="h-10 w-auto object-contain"
+                data-testid="img-landing-logo"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-primary/80 flex items-center justify-center text-white shadow-lg shadow-primary/20">
+                <Map className="w-6 h-6" />
+              </div>
+            )}
             <span className="font-display font-bold text-2xl tracking-tight">
               Confort <span className="text-primary">Voyage</span>
             </span>

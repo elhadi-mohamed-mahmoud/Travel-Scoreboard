@@ -118,9 +118,9 @@ export const api = {
       method: 'PATCH' as const,
       path: '/api/settings',
       input: z.object({
-        logoUrl: z.string().nullable().optional(),
-        supportEmail: z.string().email().nullable().optional(),
-        supportWhatsApp: z.string().nullable().optional(),
+        logoUrl: z.string().optional(),
+        supportEmail: z.union([z.string().email(), z.literal('')]).optional(),
+        supportWhatsApp: z.string().optional(),
       }),
       responses: {
         200: z.custom<typeof appSettings.$inferSelect>(),

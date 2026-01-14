@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useUsers, useUpdateUser } from "@/hooks/use-users";
 import { useLanguage } from "@/lib/language-context";
 import { Layout } from "@/components/ui/Layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   Table, 
   TableBody, 
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
@@ -23,7 +24,7 @@ import {
   DialogDescription,
   DialogFooter
 } from "@/components/ui/dialog";
-import { ShieldAlert, Search, Edit2, Users, Plane, History, LifeBuoy, ArrowUpDown, ExternalLink } from "lucide-react";
+import { ShieldAlert, Search, Edit2, Users, Plane, History, ArrowUpDown, ExternalLink, Settings, Image, Mail, Phone, Save, Loader2 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
@@ -32,8 +33,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SiWhatsapp } from "react-icons/si";
-
-const SUPPORT_WHATSAPP_NUMBER = "1234567890";
+import { useAppSettings, useUpdateAppSettings } from "@/hooks/use-app-settings";
 
 const updateSchema = z.object({
   firstName: z.string().optional(),
@@ -73,11 +73,25 @@ export default function Admin() {
   const [_, setLocation] = useLocation();
   const { toast } = useToast();
   const { t } = useLanguage();
+  const { settings, isLoading: settingsLoading, refetch: refetchSettings } = useAppSettings();
+  const updateSettingsMutation = useUpdateAppSettings();
   
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState<string>("");
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [editingUser, setEditingUser] = useState<any>(null);
+  
+  const [logoUrl, setLogoUrl] = useState(settings?.logoUrl || '');
+  const [supportEmail, setSupportEmail] = useState(settings?.supportEmail || '');
+  const [supportWhatsApp, setSupportWhatsApp] = useState(settings?.supportWhatsApp || '');
+
+  useEffect(() => {
+    if (settings) {
+      setLogoUrl(settings.logoUrl || '');
+      setSupportEmail(settings.supportEmail || '');
+      setSupportWhatsApp(settings.supportWhatsApp || '');
+    }
+  }, [settings]);
 
   const { data: users, isLoading, refetch } = useQuery({
     queryKey: ['/api/users', searchTerm, sortBy, sortOrder],
@@ -112,8 +126,23 @@ export default function Admin() {
   };
 
   const openWhatsApp = () => {
+    const whatsappNumber = settings?.supportWhatsApp || "1234567890";
     const message = encodeURIComponent("Hello, I need help with Confort Voyage app.");
-    window.open(`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${message}`, '_blank');
+    window.open(`https://wa.me/${whatsappNumber}?text=${message}`, '_blank');
+  };
+
+  const handleSaveSettings = async () => {
+    try {
+      await updateSettingsMutation.mutateAsync({
+        logoUrl: logoUrl || '',
+        supportEmail: supportEmail || '',
+        supportWhatsApp: supportWhatsApp || '',
+      });
+      toast({ title: t('saveChanges'), description: "Settings updated successfully." });
+      refetchSettings();
+    } catch (error: any) {
+      toast({ title: t('error'), description: error?.message || "Failed to save settings", variant: "destructive" });
+    }
   };
 
   return (
@@ -181,6 +210,10 @@ export default function Admin() {
             <TabsTrigger value="activity" className="gap-2">
               <History className="w-4 h-4" />
               {t('activityHistory')}
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="gap-2" data-testid="tab-settings">
+              <Settings className="w-4 h-4" />
+              {t('settings')}
             </TabsTrigger>
           </TabsList>
 
@@ -334,6 +367,94 @@ export default function Admin() {
                     ))}
                   </div>
                 )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="settings" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Settings className="w-5 h-5" />
+                  {t('settings')}
+                </CardTitle>
+                <CardDescription>
+                  Configure application logo and support contact information
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="logoUrl" className="flex items-center gap-2">
+                    <Image className="w-4 h-4" />
+                    Logo URL
+                  </Label>
+                  <Input
+                    id="logoUrl"
+                    placeholder="https://example.com/logo.png"
+                    value={logoUrl}
+                    onChange={(e) => setLogoUrl(e.target.value)}
+                    data-testid="input-logo-url"
+                  />
+                  {logoUrl && (
+                    <div className="mt-2 p-4 bg-muted/30 rounded-lg">
+                      <p className="text-sm text-muted-foreground mb-2">Preview:</p>
+                      <img 
+                        src={logoUrl} 
+                        alt="Logo preview" 
+                        className="h-12 w-auto object-contain"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="supportEmail" className="flex items-center gap-2">
+                    <Mail className="w-4 h-4" />
+                    {t('email')} ({t('support')})
+                  </Label>
+                  <Input
+                    id="supportEmail"
+                    type="email"
+                    placeholder="support@example.com"
+                    value={supportEmail}
+                    onChange={(e) => setSupportEmail(e.target.value)}
+                    data-testid="input-support-email"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="supportWhatsApp" className="flex items-center gap-2">
+                    <Phone className="w-4 h-4" />
+                    {t('whatsapp')} ({t('support')})
+                  </Label>
+                  <Input
+                    id="supportWhatsApp"
+                    placeholder="+1234567890"
+                    value={supportWhatsApp}
+                    onChange={(e) => setSupportWhatsApp(e.target.value)}
+                    data-testid="input-support-whatsapp"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Enter the WhatsApp number without spaces or special characters (e.g., 1234567890)
+                  </p>
+                </div>
+
+                <Button 
+                  onClick={handleSaveSettings} 
+                  disabled={updateSettingsMutation.isPending}
+                  className="w-full sm:w-auto"
+                  data-testid="button-save-settings"
+                >
+                  {updateSettingsMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4 mr-2" />
+                  )}
+                  {t('saveChanges')}
+                </Button>
               </CardContent>
             </Card>
           </TabsContent>

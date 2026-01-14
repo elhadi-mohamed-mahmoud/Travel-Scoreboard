@@ -269,7 +269,15 @@ export async function registerRoutes(
   app.patch(api.settings.update.path, isAdmin, async (req, res) => {
     try {
       const input = api.settings.update.input.parse(req.body);
-      const updated = await storage.updateAppSettings(input);
+      
+      // Sanitize empty strings to null
+      const sanitized = {
+        logoUrl: input.logoUrl?.trim() || null,
+        supportEmail: input.supportEmail?.trim() || null,
+        supportWhatsApp: input.supportWhatsApp?.trim() || null,
+      };
+      
+      const updated = await storage.updateAppSettings(sanitized);
       
       const adminId = req.session!.userId!;
       await storage.logAdminActivity(

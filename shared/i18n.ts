@@ -73,6 +73,7 @@ export const translations = {
     contactSupport: 'Contact Support',
     contactViaWhatsApp: 'Message us on WhatsApp',
     supportDescription: 'Have questions? Contact our support team directly via WhatsApp.',
+    settings: 'Settings',
     
     welcome: 'Welcome to Confort Voyage',
     tagline: 'Track your travels and earn points',
@@ -156,6 +157,7 @@ export const translations = {
     contactSupport: 'Contacter le support',
     contactViaWhatsApp: 'Envoyez-nous un message sur WhatsApp',
     supportDescription: 'Vous avez des questions? Contactez notre équipe de support directement via WhatsApp.',
+    settings: 'Paramètres',
     
     welcome: 'Bienvenue sur Confort Voyage',
     tagline: 'Suivez vos voyages et gagnez des points',
@@ -239,6 +241,7 @@ export const translations = {
     contactSupport: 'اتصل بالدعم',
     contactViaWhatsApp: 'راسلنا على واتساب',
     supportDescription: 'هل لديك أسئلة؟ تواصل مع فريق الدعم لدينا مباشرة عبر واتساب.',
+    settings: 'الإعدادات',
     
     welcome: 'مرحباً بك في Confort Voyage',
     tagline: 'تتبع رحلاتك واكسب نقاطًا',
