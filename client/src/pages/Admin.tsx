@@ -312,16 +312,20 @@ export default function Admin() {
                           <p className="text-xs text-muted-foreground mt-1">
                             {new Date(log.createdAt).toLocaleString()}
                           </p>
-                          {log.newValues && (
+                          {log.newValues && log.previousValues && (
                             <div className="mt-2 text-xs bg-background p-3 rounded border space-y-1">
                               <strong>{t('changes')}:</strong>
                               <div className="grid gap-1 mt-1">
-                                {Object.entries(log.newValues).map(([key, value]) => (
-                                  <div key={key} className="flex items-center gap-2">
-                                    <span className="text-muted-foreground capitalize">{key}:</span>
-                                    <span className="font-medium">{String(value)}</span>
-                                  </div>
-                                ))}
+                                {Object.entries(log.newValues)
+                                  .filter(([key, value]) => log.previousValues[key] !== value)
+                                  .map(([key, value]) => (
+                                    <div key={key} className="flex items-center gap-2">
+                                      <span className="text-muted-foreground capitalize">{key}:</span>
+                                      <span className="line-through text-muted-foreground">{String(log.previousValues[key] ?? '-')}</span>
+                                      <span className="mx-1">→</span>
+                                      <span className="font-medium text-primary">{String(value)}</span>
+                                    </div>
+                                  ))}
                               </div>
                             </div>
                           )}
