@@ -135,7 +135,7 @@ export default function Landing() {
               <Map className="w-6 h-6" />
             </div>
             <span className="font-display font-bold text-2xl tracking-tight">
-              Travel<span className="text-primary">Score</span>
+              Confort <span className="text-primary">Voyage</span>
             </span>
           </div>
         </header>

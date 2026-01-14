@@ -8,11 +8,11 @@
   --background: 210 40% 98%;
   --foreground: 222 47% 11%;
   
-  --primary: 199 89% 48%; /* Travel Blue/Cyan */
+  --primary: 240 97% 14%; /* #010048 Deep Navy */
   --primary-foreground: 210 40% 98%;
   
-  --secondary: 32 95% 60%; /* Warm Orange Accent */
-  --secondary-foreground: 222 47% 11%;
+  --secondary: 0 100% 27%; /* #8b0000 Dark Red */
+  --secondary-foreground: 210 40% 98%;
   
   --muted: 210 40% 96%;
   --muted-foreground: 215 16% 47%;
@@ -25,7 +25,7 @@
   
   --border: 214 32% 91%;
   --input: 214 32% 91%;
-  --ring: 199 89% 48%;
+  --ring: 240 97% 14%;
   
   --radius: 0.75rem;
 
@@ -37,11 +37,11 @@
   --background: 222 47% 11%;
   --foreground: 210 40% 98%;
   
-  --primary: 199 89% 55%;
-  --primary-foreground: 222 47% 11%;
+  --primary: 240 80% 40%; /* Lighter navy for dark mode */
+  --primary-foreground: 210 40% 98%;
   
-  --secondary: 32 95% 60%;
-  --secondary-foreground: 222 47% 11%;
+  --secondary: 0 85% 45%; /* Lighter red for dark mode */
+  --secondary-foreground: 210 40% 98%;
   
   --muted: 217 33% 17%;
   --muted-foreground: 215 20% 65%;
@@ -54,7 +54,7 @@
   
   --border: 217 33% 17%;
   --input: 217 33% 17%;
-  --ring: 199 89% 55%;
+  --ring: 240 80% 40%;
 }
 
 @layer base {

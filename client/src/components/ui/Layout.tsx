@@ -42,7 +42,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <Map className="w-5 h-5" />
               </div>
               <span className="font-display font-bold text-xl tracking-tight hidden sm:block">
-                Travel<span className="text-primary">Score</span>
+                Confort <span className="text-primary">Voyage</span>
               </span>
             </div>
 
