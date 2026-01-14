@@ -1,4 +1,4 @@
-import { users, otpCodes, adminActivityLogs, appSettings, type User, type UpsertUser, type OtpCode, type AdminActivityLog, type AppSettings } from "@shared/models/auth";
+import { users, otpCodes, adminActivityLogs, appSettings, travelBookings, type User, type UpsertUser, type OtpCode, type AdminActivityLog, type AppSettings, type TravelBooking, type InsertTravelBooking } from "@shared/models/auth";
 import { db } from "./db";
 import { eq, desc, and, gt, sql, or, ilike, asc } from "drizzle-orm";
 
@@ -18,6 +18,10 @@ export interface IStorage {
   searchUsers(query: string, sortBy?: 'score' | 'travelCount', sortOrder?: 'asc' | 'desc'): Promise<User[]>;
   getAppSettings(): Promise<AppSettings | undefined>;
   updateAppSettings(updates: Partial<AppSettings>): Promise<AppSettings>;
+  createTravelBooking(booking: InsertTravelBooking): Promise<TravelBooking>;
+  getUserBookings(userId: string): Promise<TravelBooking[]>;
+  updateTravelBooking(id: string, updates: Partial<TravelBooking>): Promise<TravelBooking>;
+  deleteTravelBooking(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -199,6 +203,35 @@ export class DatabaseStorage implements IStorage {
         .returning();
       return created;
     }
+  }
+
+  async createTravelBooking(booking: InsertTravelBooking): Promise<TravelBooking> {
+    const [created] = await db
+      .insert(travelBookings)
+      .values(booking)
+      .returning();
+    return created;
+  }
+
+  async getUserBookings(userId: string): Promise<TravelBooking[]> {
+    return await db
+      .select()
+      .from(travelBookings)
+      .where(eq(travelBookings.userId, userId))
+      .orderBy(desc(travelBookings.departureAt));
+  }
+
+  async updateTravelBooking(id: string, updates: Partial<TravelBooking>): Promise<TravelBooking> {
+    const [updated] = await db
+      .update(travelBookings)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(travelBookings.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteTravelBooking(id: string): Promise<void> {
+    await db.delete(travelBookings).where(eq(travelBookings.id, id));
   }
 }
 
