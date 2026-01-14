@@ -90,6 +90,8 @@ export const api = {
         profileImageUrl: z.string().optional(),
         firstName: z.string().optional(),
         lastName: z.string().optional(),
+        email: z.string().email().optional(),
+        phone: z.string().optional(),
         language: z.enum(['en', 'fr', 'ar']).optional(),
       }),
       responses: {
