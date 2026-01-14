@@ -138,12 +138,12 @@ export default function Admin() {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      toast({ title: t('error'), description: "Please select an image file", variant: "destructive" });
+      toast({ title: t('error'), description: t('selectImageFile'), variant: "destructive" });
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast({ title: t('error'), description: "Image must be less than 5MB", variant: "destructive" });
+      toast({ title: t('error'), description: t('imageTooLarge'), variant: "destructive" });
       return;
     }
 
@@ -174,10 +174,10 @@ export default function Admin() {
       if (!uploadResponse.ok) throw new Error("Failed to upload file");
 
       setLogoUrl(objectPath);
-      toast({ title: "Success", description: "Logo uploaded successfully" });
+      toast({ title: t('success'), description: t('logoUploaded') });
     } catch (error) {
       console.error("Upload error:", error);
-      toast({ title: t('error'), description: "Failed to upload logo", variant: "destructive" });
+      toast({ title: t('error'), description: t('failedUploadLogo'), variant: "destructive" });
     } finally {
       setIsUploadingLogo(false);
       if (logoInputRef.current) {
@@ -193,10 +193,10 @@ export default function Admin() {
         supportEmail: supportEmail || '',
         supportWhatsApp: supportWhatsApp || '',
       });
-      toast({ title: t('saveChanges'), description: "Settings updated successfully." });
+      toast({ title: t('success'), description: t('settingsUpdated') });
       refetchSettings();
     } catch (error: any) {
-      toast({ title: t('error'), description: error?.message || "Failed to save settings", variant: "destructive" });
+      toast({ title: t('error'), description: error?.message || t('failedSaveSettings'), variant: "destructive" });
     }
   };
 
@@ -434,14 +434,14 @@ export default function Admin() {
                   {t('settings')}
                 </CardTitle>
                 <CardDescription>
-                  Configure application logo and support contact information
+                  {t('settingsDescription')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
                     <Image className="w-4 h-4" />
-                    Logo
+                    {t('logo')}
                   </Label>
                   <div className="flex items-center gap-4">
                     <input
@@ -464,7 +464,7 @@ export default function Admin() {
                       ) : (
                         <Upload className="w-4 h-4 mr-2" />
                       )}
-                      {isUploadingLogo ? "Uploading..." : "Upload Logo"}
+                      {isUploadingLogo ? t('uploading') : t('uploadLogo')}
                     </Button>
                     {logoUrl && (
                       <Button
@@ -474,13 +474,13 @@ export default function Admin() {
                         onClick={() => setLogoUrl('')}
                         data-testid="button-remove-logo"
                       >
-                        Remove
+                        {t('remove')}
                       </Button>
                     )}
                   </div>
                   {logoUrl && (
                     <div className="mt-2 p-4 bg-muted/30 rounded-lg">
-                      <p className="text-sm text-muted-foreground mb-2">Current Logo:</p>
+                      <p className="text-sm text-muted-foreground mb-2">{t('currentLogo')}</p>
                       <img 
                         src={logoUrl} 
                         alt="Logo preview" 
@@ -521,7 +521,7 @@ export default function Admin() {
                     data-testid="input-support-whatsapp"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Enter the WhatsApp number without spaces or special characters (e.g., 1234567890)
+                    {t('whatsappHint')}
                   </p>
                 </div>
 
@@ -557,13 +557,13 @@ export default function Admin() {
             };
             updateUser({ id: editingUser.id, ...cleanData }, {
               onSuccess: () => {
-                toast({ title: t('profileUpdated'), description: "User updated successfully." });
+                toast({ title: t('success'), description: t('userUpdated') });
                 setEditingUser(null);
                 refetch();
                 refetchActivity();
                 queryClient.invalidateQueries({ queryKey: ['/api/admin/stats'] });
               },
-              onError: () => toast({ title: "Error", description: "Update failed", variant: "destructive" })
+              onError: () => toast({ title: t('error'), description: t('updateFailed'), variant: "destructive" })
             });
           }}
           isPending={isUpdating}
@@ -600,7 +600,7 @@ function EditUserDialog({ user, isOpen, onClose, onUpdate, isPending }: {
         <DialogHeader>
           <DialogTitle>{t('updateUser')}</DialogTitle>
           <DialogDescription>
-            Edit user information for {user?.firstName} {user?.lastName}
+            {t('editUserInfo')} - {user?.firstName} {user?.lastName}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit(onUpdate)} className="space-y-4 py-2">

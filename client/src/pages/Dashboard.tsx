@@ -47,12 +47,12 @@ export default function Dashboard() {
     if (!file || !user) return;
 
     if (!file.type.startsWith('image/')) {
-      toast({ title: "Error", description: "Please select an image file", variant: "destructive" });
+      toast({ title: t('error'), description: t('selectImageFile'), variant: "destructive" });
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast({ title: "Error", description: "Image must be less than 5MB", variant: "destructive" });
+      toast({ title: t('error'), description: t('imageTooLarge'), variant: "destructive" });
       return;
     }
 
@@ -90,13 +90,13 @@ export default function Dashboard() {
             refetch();
           },
           onError: () => {
-            toast({ title: "Error", description: "Failed to update profile.", variant: "destructive" });
+            toast({ title: t('error'), description: t('failedUpdateProfile'), variant: "destructive" });
           }
         }
       );
     } catch (error) {
       console.error("Upload error:", error);
-      toast({ title: "Error", description: "Failed to upload image", variant: "destructive" });
+      toast({ title: t('error'), description: t('failedUploadImage'), variant: "destructive" });
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {
