@@ -299,6 +299,108 @@ export async function registerRoutes(
     }
   });
 
+  // === Travel Bookings API ===
+
+  // Create booking for a user (admin only)
+  app.post(api.bookings.create.path, isAdmin, async (req, res) => {
+    try {
+      const input = api.bookings.create.input.parse(req.body);
+      const userId = req.params.userId;
+      
+      const booking = await storage.createTravelBooking({
+        userId,
+        origin: input.origin,
+        destination: input.destination,
+        departureAt: new Date(input.departureAt),
+        arrivalAt: new Date(input.arrivalAt),
+        airline: input.airline || null,
+        flightNumber: input.flightNumber || null,
+        bookingReference: input.bookingReference || null,
+        seatClass: input.seatClass || null,
+        notes: input.notes || null,
+        status: input.status || 'scheduled',
+      });
+      
+      const adminId = req.session!.userId!;
+      const targetUser = await storage.getUser(userId);
+      await storage.logAdminActivity(
+        adminId,
+        'addBooking',
+        userId,
+        targetUser?.firstName || targetUser?.email || userId,
+        null,
+        { destination: input.destination, departureAt: input.departureAt }
+      );
+      
+      res.status(201).json(booking);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error('Create booking error:', err);
+      res.status(500).json({ message: 'Failed to create booking' });
+    }
+  });
+
+  // Get bookings for a user (admin can view any, users can only view own)
+  app.get(api.bookings.listByUser.path, isAuthenticated, async (req, res) => {
+    const userId = req.params.userId;
+    const currentUser = await storage.getUser(req.session!.userId!);
+    
+    if (userId !== req.session!.userId && !currentUser?.isAdmin) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+    
+    const bookings = await storage.getUserBookings(userId);
+    res.json(bookings);
+  });
+
+  // Get my bookings
+  app.get(api.bookings.myBookings.path, isAuthenticated, async (req, res) => {
+    const bookings = await storage.getUserBookings(req.session!.userId!);
+    res.json(bookings);
+  });
+
+  // Update booking (admin only)
+  app.patch(api.bookings.update.path, isAdmin, async (req, res) => {
+    try {
+      const input = api.bookings.update.input.parse(req.body);
+      const bookingId = req.params.id;
+      
+      const updates: any = {};
+      if (input.origin) updates.origin = input.origin;
+      if (input.destination) updates.destination = input.destination;
+      if (input.departureAt) updates.departureAt = new Date(input.departureAt);
+      if (input.arrivalAt) updates.arrivalAt = new Date(input.arrivalAt);
+      if (input.airline !== undefined) updates.airline = input.airline || null;
+      if (input.flightNumber !== undefined) updates.flightNumber = input.flightNumber || null;
+      if (input.bookingReference !== undefined) updates.bookingReference = input.bookingReference || null;
+      if (input.seatClass !== undefined) updates.seatClass = input.seatClass || null;
+      if (input.notes !== undefined) updates.notes = input.notes || null;
+      if (input.status) updates.status = input.status;
+      
+      const booking = await storage.updateTravelBooking(bookingId, updates);
+      res.json(booking);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error('Update booking error:', err);
+      res.status(500).json({ message: 'Failed to update booking' });
+    }
+  });
+
+  // Delete booking (admin only)
+  app.delete(api.bookings.delete.path, isAdmin, async (req, res) => {
+    try {
+      await storage.deleteTravelBooking(req.params.id);
+      res.json({ success: true });
+    } catch (err) {
+      console.error('Delete booking error:', err);
+      res.status(500).json({ message: 'Failed to delete booking' });
+    }
+  });
+
   // Register object storage routes for file uploads
   registerObjectStorageRoutes(app);
 

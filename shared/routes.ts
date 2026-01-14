@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { users, appSettings } from './models/auth';
+import { users, appSettings, travelBookings } from './models/auth';
 
 export const errorSchemas = {
   validation: z.object({
@@ -124,6 +124,76 @@ export const api = {
       }),
       responses: {
         200: z.custom<typeof appSettings.$inferSelect>(),
+        401: errorSchemas.unauthorized,
+        403: z.object({ message: z.string() }),
+      },
+    },
+  },
+  bookings: {
+    create: {
+      method: 'POST' as const,
+      path: '/api/users/:userId/bookings',
+      input: z.object({
+        origin: z.string().min(1),
+        destination: z.string().min(1),
+        departureAt: z.string(),
+        arrivalAt: z.string(),
+        airline: z.string().optional(),
+        flightNumber: z.string().optional(),
+        bookingReference: z.string().optional(),
+        seatClass: z.string().optional(),
+        notes: z.string().optional(),
+        status: z.enum(['scheduled', 'in_progress', 'completed', 'cancelled']).optional(),
+      }),
+      responses: {
+        201: z.custom<typeof travelBookings.$inferSelect>(),
+        401: errorSchemas.unauthorized,
+        403: z.object({ message: z.string() }),
+      },
+    },
+    listByUser: {
+      method: 'GET' as const,
+      path: '/api/users/:userId/bookings',
+      responses: {
+        200: z.array(z.custom<typeof travelBookings.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    myBookings: {
+      method: 'GET' as const,
+      path: '/api/me/bookings',
+      responses: {
+        200: z.array(z.custom<typeof travelBookings.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/bookings/:id',
+      input: z.object({
+        origin: z.string().optional(),
+        destination: z.string().optional(),
+        departureAt: z.string().optional(),
+        arrivalAt: z.string().optional(),
+        airline: z.string().optional(),
+        flightNumber: z.string().optional(),
+        bookingReference: z.string().optional(),
+        seatClass: z.string().optional(),
+        notes: z.string().optional(),
+        status: z.enum(['scheduled', 'in_progress', 'completed', 'cancelled']).optional(),
+      }),
+      responses: {
+        200: z.custom<typeof travelBookings.$inferSelect>(),
+        401: errorSchemas.unauthorized,
+        403: z.object({ message: z.string() }),
+        404: errorSchemas.notFound,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/bookings/:id',
+      responses: {
+        200: z.object({ success: z.boolean() }),
         401: errorSchemas.unauthorized,
         403: z.object({ message: z.string() }),
       },
