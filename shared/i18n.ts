@@ -2,15 +2,14 @@ export type Language = 'en' | 'fr' | 'ar';
 
 export const translations = {
   en: {
-    // General
     appName: 'TravelScore',
     loading: 'Loading...',
     save: 'Save',
     cancel: 'Cancel',
     submit: 'Submit',
     back: 'Back',
+    saveChanges: 'Save Changes',
     
-    // Auth
     login: 'Login',
     register: 'Register',
     logout: 'Logout',
@@ -28,18 +27,27 @@ export const translations = {
     firstName: 'First Name',
     lastName: 'Last Name',
     
-    // Dashboard
     dashboard: 'Dashboard',
     myScore: 'My Score',
     myTravels: 'My Travels',
+    yourScore: 'Your Score',
+    yourTravels: 'Your Travels',
     points: 'Points',
     travels: 'Travels',
     profile: 'Profile',
-    updateProfile: 'Update Profile',
+    updateProfile: 'Update your profile picture',
+    profileUpdated: 'Profile updated successfully',
+    editProfile: 'Edit Profile',
     profileImageUrl: 'Profile Image URL',
+    welcomeBack: 'Welcome back',
+    recentActivity: 'Recent Activity',
+    noTrips: 'No trips logged yet',
+    role: 'Role',
+    user: 'User',
+    language: 'Language',
     
-    // Admin
-    admin: 'Admin Panel',
+    admin: 'Admin',
+    adminPanel: 'Admin Panel',
     allUsers: 'All Users',
     updateUser: 'Update User',
     increaseScore: 'Increase Score',
@@ -47,13 +55,11 @@ export const translations = {
     increaseTravels: 'Increase Travels',
     decreaseTravels: 'Decrease Travels',
     
-    // Support
     support: 'Support',
     contactSupport: 'Contact Support',
     contactViaWhatsApp: 'Message us on WhatsApp',
     supportDescription: 'Have questions? Contact our support team directly via WhatsApp.',
     
-    // Landing
     welcome: 'Welcome to TravelScore',
     tagline: 'Track your travels and earn points',
     getStarted: 'Get Started',
@@ -61,15 +67,14 @@ export const translations = {
     loginWithWhatsApp: 'Login with WhatsApp',
   },
   fr: {
-    // General
     appName: 'TravelScore',
     loading: 'Chargement...',
     save: 'Enregistrer',
     cancel: 'Annuler',
     submit: 'Soumettre',
     back: 'Retour',
+    saveChanges: 'Enregistrer',
     
-    // Auth
     login: 'Connexion',
     register: 'Inscription',
     logout: 'Déconnexion',
@@ -87,18 +92,27 @@ export const translations = {
     firstName: 'Prénom',
     lastName: 'Nom',
     
-    // Dashboard
     dashboard: 'Tableau de bord',
     myScore: 'Mon Score',
     myTravels: 'Mes Voyages',
+    yourScore: 'Votre Score',
+    yourTravels: 'Vos Voyages',
     points: 'Points',
     travels: 'Voyages',
     profile: 'Profil',
-    updateProfile: 'Mettre à jour le profil',
+    updateProfile: 'Mettre à jour votre photo de profil',
+    profileUpdated: 'Profil mis à jour avec succès',
+    editProfile: 'Modifier le profil',
     profileImageUrl: 'URL de l\'image de profil',
+    welcomeBack: 'Bon retour',
+    recentActivity: 'Activité récente',
+    noTrips: 'Aucun voyage enregistré',
+    role: 'Rôle',
+    user: 'Utilisateur',
+    language: 'Langue',
     
-    // Admin
-    admin: 'Panneau Admin',
+    admin: 'Admin',
+    adminPanel: 'Panneau Admin',
     allUsers: 'Tous les utilisateurs',
     updateUser: 'Mettre à jour l\'utilisateur',
     increaseScore: 'Augmenter le score',
@@ -106,13 +120,11 @@ export const translations = {
     increaseTravels: 'Augmenter les voyages',
     decreaseTravels: 'Diminuer les voyages',
     
-    // Support
     support: 'Support',
     contactSupport: 'Contacter le support',
     contactViaWhatsApp: 'Envoyez-nous un message sur WhatsApp',
     supportDescription: 'Vous avez des questions? Contactez notre équipe de support directement via WhatsApp.',
     
-    // Landing
     welcome: 'Bienvenue sur TravelScore',
     tagline: 'Suivez vos voyages et gagnez des points',
     getStarted: 'Commencer',
@@ -120,15 +132,14 @@ export const translations = {
     loginWithWhatsApp: 'Connexion avec WhatsApp',
   },
   ar: {
-    // General
     appName: 'TravelScore',
     loading: 'جاري التحميل...',
     save: 'حفظ',
     cancel: 'إلغاء',
     submit: 'إرسال',
     back: 'رجوع',
+    saveChanges: 'حفظ التغييرات',
     
-    // Auth
     login: 'تسجيل الدخول',
     register: 'التسجيل',
     logout: 'تسجيل الخروج',
@@ -146,18 +157,27 @@ export const translations = {
     firstName: 'الاسم الأول',
     lastName: 'اسم العائلة',
     
-    // Dashboard
     dashboard: 'لوحة التحكم',
     myScore: 'نقاطي',
     myTravels: 'رحلاتي',
+    yourScore: 'نقاطك',
+    yourTravels: 'رحلاتك',
     points: 'نقاط',
     travels: 'رحلات',
     profile: 'الملف الشخصي',
-    updateProfile: 'تحديث الملف الشخصي',
+    updateProfile: 'تحديث صورة ملفك الشخصي',
+    profileUpdated: 'تم تحديث الملف الشخصي بنجاح',
+    editProfile: 'تعديل الملف الشخصي',
     profileImageUrl: 'رابط صورة الملف الشخصي',
+    welcomeBack: 'مرحباً بعودتك',
+    recentActivity: 'النشاط الأخير',
+    noTrips: 'لا توجد رحلات مسجلة بعد',
+    role: 'الدور',
+    user: 'مستخدم',
+    language: 'اللغة',
     
-    // Admin
-    admin: 'لوحة الإدارة',
+    admin: 'مشرف',
+    adminPanel: 'لوحة الإدارة',
     allUsers: 'جميع المستخدمين',
     updateUser: 'تحديث المستخدم',
     increaseScore: 'زيادة النقاط',
@@ -165,13 +185,11 @@ export const translations = {
     increaseTravels: 'زيادة الرحلات',
     decreaseTravels: 'تقليل الرحلات',
     
-    // Support
     support: 'الدعم',
     contactSupport: 'اتصل بالدعم',
     contactViaWhatsApp: 'راسلنا على واتساب',
     supportDescription: 'هل لديك أسئلة؟ تواصل مع فريق الدعم لدينا مباشرة عبر واتساب.',
     
-    // Landing
     welcome: 'مرحباً بك في TravelScore',
     tagline: 'تتبع رحلاتك واكسب نقاطًا',
     getStarted: 'ابدأ الآن',

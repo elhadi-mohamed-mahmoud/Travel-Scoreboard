@@ -7,6 +7,7 @@ interface LanguageContextType {
   setLanguage: (lang: Language) => void;
   t: (key: keyof typeof translations.en) => string;
   isRtl: boolean;
+  syncWithUser: (userLanguage: Language | null | undefined) => void;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -19,16 +20,27 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return "en";
   });
 
-  const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
-    localStorage.setItem("language", lang);
+  const applyLanguage = (lang: Language) => {
     document.documentElement.dir = isRtl(lang) ? "rtl" : "ltr";
     document.documentElement.lang = lang;
   };
 
+  const setLanguage = (lang: Language) => {
+    setLanguageState(lang);
+    localStorage.setItem("language", lang);
+    applyLanguage(lang);
+  };
+
+  const syncWithUser = (userLanguage: Language | null | undefined) => {
+    if (userLanguage && userLanguage !== language) {
+      setLanguageState(userLanguage);
+      localStorage.setItem("language", userLanguage);
+      applyLanguage(userLanguage);
+    }
+  };
+
   useEffect(() => {
-    document.documentElement.dir = isRtl(language) ? "rtl" : "ltr";
-    document.documentElement.lang = language;
+    applyLanguage(language);
   }, [language]);
 
   const t = (key: keyof typeof translations.en): string => {
@@ -36,7 +48,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, isRtl: isRtl(language) }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, isRtl: isRtl(language), syncWithUser }}>
       {children}
     </LanguageContext.Provider>
   );

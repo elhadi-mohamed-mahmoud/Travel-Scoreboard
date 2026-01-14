@@ -1,7 +1,8 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useUpdateUser } from "@/hooks/use-users";
+import { useLanguage } from "@/lib/language-context";
 import { Layout } from "@/components/ui/Layout";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
@@ -9,11 +10,10 @@ import {
   MapPin, 
   Plane, 
   User as UserIcon, 
-  Camera, 
   Settings,
   TrendingUp 
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,6 +27,7 @@ import {
   DialogDescription,
   DialogFooter
 } from "@/components/ui/dialog";
+import type { Language } from "@shared/i18n";
 
 const profileSchema = z.object({
   profileImageUrl: z.string().url("Please enter a valid URL").optional().or(z.literal("")),
@@ -38,7 +39,14 @@ export default function Dashboard() {
   const { user } = useAuth();
   const { mutate: updateUser, isPending: isUpdating } = useUpdateUser();
   const { toast } = useToast();
+  const { t, syncWithUser } = useLanguage();
   const [isEditOpen, setIsEditOpen] = useState(false);
+
+  useEffect(() => {
+    if (user?.language) {
+      syncWithUser(user.language as Language);
+    }
+  }, [user?.language, syncWithUser]);
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
@@ -53,7 +61,7 @@ export default function Dashboard() {
       { id: user.id, profileImageUrl: data.profileImageUrl || undefined },
       {
         onSuccess: () => {
-          toast({ title: "Profile updated", description: "Your profile image has been updated successfully." });
+          toast({ title: t('profileUpdated'), description: t('profileUpdated') });
           setIsEditOpen(false);
         },
         onError: () => {
@@ -73,21 +81,21 @@ export default function Dashboard() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-display font-bold text-foreground">
-              Hello, {user.firstName || 'Traveler'}! 👋
+              {t('welcomeBack')}, {user.firstName || t('dashboard')}!
             </h1>
-            <p className="text-muted-foreground mt-1">Ready for your next adventure?</p>
+            <p className="text-muted-foreground mt-1">{t('tagline')}</p>
           </div>
           <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" className="gap-2 bg-background border-border/60 shadow-sm">
+              <Button variant="outline" className="gap-2 bg-background border-border/60 shadow-sm" data-testid="button-edit-profile">
                 <Settings className="w-4 h-4" />
-                Edit Profile
+                {t('editProfile')}
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
-                <DialogTitle>Edit Profile</DialogTitle>
-                <DialogDescription>Update your profile picture URL here.</DialogDescription>
+                <DialogTitle>{t('editProfile')}</DialogTitle>
+                <DialogDescription>{t('updateProfile')}</DialogDescription>
               </DialogHeader>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
                 <div className="space-y-2">
@@ -95,16 +103,17 @@ export default function Dashboard() {
                   <Input 
                     id="url" 
                     placeholder="https://example.com/avatar.jpg" 
-                    {...form.register("profileImageUrl")} 
+                    {...form.register("profileImageUrl")}
+                    data-testid="input-profile-image"
                   />
                   {form.formState.errors.profileImageUrl && (
                     <p className="text-sm text-destructive">{form.formState.errors.profileImageUrl.message}</p>
                   )}
                 </div>
                 <DialogFooter>
-                  <Button type="button" variant="ghost" onClick={() => setIsEditOpen(false)}>Cancel</Button>
-                  <Button type="submit" disabled={isUpdating}>
-                    {isUpdating ? "Saving..." : "Save Changes"}
+                  <Button type="button" variant="ghost" onClick={() => setIsEditOpen(false)}>{t('cancel')}</Button>
+                  <Button type="submit" disabled={isUpdating} data-testid="button-save-profile">
+                    {isUpdating ? t('loading') : t('saveChanges')}
                   </Button>
                 </DialogFooter>
               </form>
@@ -122,14 +131,14 @@ export default function Dashboard() {
             <div className="relative z-10">
               <div className="flex items-center gap-2 text-primary-foreground/80 mb-2">
                 <Trophy className="w-5 h-5" />
-                <span className="font-medium">Travel Score</span>
+                <span className="font-medium">{t('yourScore')}</span>
               </div>
-              <div className="text-5xl font-display font-bold tracking-tight">
+              <div className="text-5xl font-display font-bold tracking-tight" data-testid="text-travel-score">
                 {user.score || 0}
               </div>
               <div className="mt-4 flex items-center gap-2 text-sm text-white/90 bg-white/10 w-fit px-3 py-1 rounded-full">
                 <TrendingUp className="w-3 h-3" />
-                <span>Top 5% of travelers</span>
+                <span>Top 5%</span>
               </div>
             </div>
           </div>
@@ -142,13 +151,13 @@ export default function Dashboard() {
             <div className="relative z-10">
               <div className="flex items-center gap-2 text-muted-foreground mb-2">
                 <Plane className="w-5 h-5" />
-                <span className="font-medium">Total Trips</span>
+                <span className="font-medium">{t('yourTravels')}</span>
               </div>
-              <div className="text-5xl font-display font-bold text-foreground tracking-tight">
+              <div className="text-5xl font-display font-bold text-foreground tracking-tight" data-testid="text-travel-count">
                 {user.travelCount || 0}
               </div>
               <p className="mt-4 text-sm text-muted-foreground">
-                Keep exploring to increase your count!
+                {t('tagline')}
               </p>
             </div>
           </div>
@@ -165,15 +174,15 @@ export default function Dashboard() {
               )}
             </div>
             <h3 className="text-xl font-bold font-display">{user.firstName} {user.lastName}</h3>
-            <p className="text-muted-foreground text-sm mb-4">{user.email}</p>
+            <p className="text-muted-foreground text-sm mb-4">{user.email || user.phone}</p>
             <div className="w-full mt-auto pt-4 border-t border-border/50 grid grid-cols-2 gap-4">
               <div className="text-center">
-                <span className="block text-xs text-muted-foreground uppercase tracking-wider font-semibold">Role</span>
-                <span className="font-medium">{user.isAdmin ? 'Admin' : 'User'}</span>
+                <span className="block text-xs text-muted-foreground uppercase tracking-wider font-semibold">{t('role')}</span>
+                <span className="font-medium">{user.isAdmin ? t('admin') : t('user')}</span>
               </div>
               <div className="text-center">
-                <span className="block text-xs text-muted-foreground uppercase tracking-wider font-semibold">Joined</span>
-                <span className="font-medium">2024</span>
+                <span className="block text-xs text-muted-foreground uppercase tracking-wider font-semibold">{t('language')}</span>
+                <span className="font-medium">{user.language?.toUpperCase() || 'EN'}</span>
               </div>
             </div>
           </div>
@@ -181,17 +190,16 @@ export default function Dashboard() {
 
         {/* Recent Activity Placeholder */}
         <div className="pt-6">
-          <h2 className="text-xl font-bold font-display mb-4">Recent Activity</h2>
+          <h2 className="text-xl font-bold font-display mb-4">{t('recentActivity')}</h2>
           <Card className="border-border/60 bg-white/50 dark:bg-black/20 backdrop-blur-sm">
             <CardContent className="p-8 text-center text-muted-foreground flex flex-col items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
                 <MapPin className="w-6 h-6 text-muted-foreground" />
               </div>
               <div>
-                <p className="font-medium text-foreground">No recent trips logged</p>
-                <p className="text-sm">Your travel history will appear here once you start logging trips.</p>
+                <p className="font-medium text-foreground">{t('noTrips')}</p>
+                <p className="text-sm">{t('tagline')}</p>
               </div>
-              <Button variant="outline" className="mt-2" disabled>Log a Trip (Coming Soon)</Button>
             </CardContent>
           </Card>
         </div>
