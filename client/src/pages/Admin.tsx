@@ -2,6 +2,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useUsers, useUpdateUser } from "@/hooks/use-users";
 import { useLanguage } from "@/lib/language-context";
 import { Layout } from "@/components/ui/Layout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Table, 
   TableBody, 
@@ -12,6 +13,8 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Dialog, 
   DialogContent, 
@@ -20,13 +23,17 @@ import {
   DialogDescription,
   DialogFooter
 } from "@/components/ui/dialog";
-import { ShieldAlert, Search, Edit2 } from "lucide-react";
-import { useState } from "react";
+import { ShieldAlert, Search, Edit2, Users, Plane, History, LifeBuoy, ArrowUpDown, ExternalLink } from "lucide-react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { SiWhatsapp } from "react-icons/si";
+
+const SUPPORT_WHATSAPP_NUMBER = "1234567890";
 
 const updateSchema = z.object({
   firstName: z.string().optional(),
@@ -39,103 +46,286 @@ const updateSchema = z.object({
 
 type UpdateFormValues = z.infer<typeof updateSchema>;
 
+function useAdminStats() {
+  return useQuery({
+    queryKey: ['/api/admin/stats'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/stats', { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to fetch stats');
+      return res.json() as Promise<{ totalUsers: number; totalTravels: number }>;
+    },
+  });
+}
+
+function useAdminActivity() {
+  return useQuery({
+    queryKey: ['/api/admin/activity'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/activity', { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to fetch activity');
+      return res.json();
+    },
+  });
+}
+
 export default function Admin() {
   const { user: currentUser } = useAuth();
   const [_, setLocation] = useLocation();
-  const { data: users, isLoading } = useUsers();
-  const { mutate: updateUser, isPending: isUpdating } = useUpdateUser();
   const { toast } = useToast();
   const { t } = useLanguage();
   
   const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState<string>("");
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [editingUser, setEditingUser] = useState<any>(null);
+
+  const { data: users, isLoading, refetch } = useQuery({
+    queryKey: ['/api/users', searchTerm, sortBy, sortOrder],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchTerm) params.set('search', searchTerm);
+      if (sortBy) params.set('sortBy', sortBy);
+      params.set('sortOrder', sortOrder);
+      const res = await fetch(`/api/users?${params}`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to fetch users');
+      return res.json();
+    },
+  });
+
+  const queryClient = useQueryClient();
+  const { data: stats } = useAdminStats();
+  const { data: activityLogs, refetch: refetchActivity } = useAdminActivity();
+  const { mutate: updateUser, isPending: isUpdating } = useUpdateUser();
 
   if (currentUser && !currentUser.isAdmin) {
     setLocation("/dashboard");
     return null;
   }
 
-  const filteredUsers = users?.filter(u => 
-    u.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    u.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    u.phone?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const toggleSort = (field: string) => {
+    if (sortBy === field) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(field);
+      setSortOrder('desc');
+    }
+  };
+
+  const openWhatsApp = () => {
+    const message = encodeURIComponent("Hello, I need help with TravelScore app.");
+    window.open(`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${message}`, '_blank');
+  };
 
   return (
     <Layout>
       <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-display font-bold">{t('adminPanel')}</h1>
-            <p className="text-muted-foreground">{t('allUsers')}</p>
-          </div>
-          <div className="relative w-full md:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search users..." 
-              className="pl-9 bg-white dark:bg-black/20"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              data-testid="input-search-users"
-            />
-          </div>
+        <div>
+          <h1 className="text-3xl font-display font-bold">{t('adminPanel')}</h1>
+          <p className="text-muted-foreground">{t('allUsers')}</p>
         </div>
 
-        <div className="bg-white dark:bg-card border border-border rounded-xl shadow-sm overflow-hidden">
-          {isLoading ? (
-            <div className="p-12 text-center text-muted-foreground">{t('loading')}</div>
-          ) : (
-            <Table>
-              <TableHeader className="bg-muted/30">
-                <TableRow>
-                  <TableHead className="w-[200px]">{t('user')}</TableHead>
-                  <TableHead>{t('email')}</TableHead>
-                  <TableHead>{t('phone')}</TableHead>
-                  <TableHead className="text-right">{t('yourScore')}</TableHead>
-                  <TableHead className="text-right">{t('yourTravels')}</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredUsers?.map((u) => (
-                  <TableRow key={u.id} className="hover:bg-muted/20" data-testid={`row-user-${u.id}`}>
-                    <TableCell className="font-medium">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">
-                          {u.firstName?.[0] || '?'}
-                        </div>
-                        {u.firstName} {u.lastName} 
-                        {u.isAdmin && <ShieldAlert className="w-4 h-4 text-secondary ml-1" />}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm">{u.email || '-'}</TableCell>
-                    <TableCell className="text-sm">{u.phone || '-'}</TableCell>
-                    <TableCell className="text-right font-mono">{u.score || 0}</TableCell>
-                    <TableCell className="text-right font-mono">{u.travelCount || 0}</TableCell>
-                    <TableCell className="text-right">
-                      <Button 
-                        size="sm" 
-                        variant="ghost" 
-                        onClick={() => setEditingUser(u)}
-                        className="hover:bg-primary/10 hover:text-primary"
-                        data-testid={`button-edit-user-${u.id}`}
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {filteredUsers?.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                      No users found matching "{searchTerm}"
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          )}
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-primary/20 rounded-xl">
+                  <Users className="w-6 h-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Users</p>
+                  <p className="text-3xl font-bold" data-testid="text-total-users">{stats?.totalUsers || 0}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-secondary/10 to-secondary/5 border-secondary/20">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-secondary/20 rounded-xl">
+                  <Plane className="w-6 h-6 text-secondary" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Travels</p>
+                  <p className="text-3xl font-bold" data-testid="text-total-travels">{stats?.totalTravels || 0}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5 border-green-500/20 cursor-pointer hover:shadow-md transition-shadow" onClick={openWhatsApp}>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-green-500/20 rounded-xl">
+                  <SiWhatsapp className="w-6 h-6 text-green-600" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">{t('support')}</p>
+                  <p className="text-lg font-semibold flex items-center gap-2">
+                    {t('contactViaWhatsApp')}
+                    <ExternalLink className="w-4 h-4" />
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
+
+        <Tabs defaultValue="users" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="users" className="gap-2">
+              <Users className="w-4 h-4" />
+              {t('allUsers')}
+            </TabsTrigger>
+            <TabsTrigger value="activity" className="gap-2">
+              <History className="w-4 h-4" />
+              Activity History
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="users" className="space-y-4">
+            {/* Search and Sort Controls */}
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Search by name, email, or phone..." 
+                  className="pl-9 bg-white dark:bg-black/20"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  data-testid="input-search-users"
+                />
+              </div>
+              <Select value={sortBy} onValueChange={(v) => { setSortBy(v); setSortOrder('desc'); }}>
+                <SelectTrigger className="w-48" data-testid="select-sort-by">
+                  <SelectValue placeholder="Sort by..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="score">{t('yourScore')}</SelectItem>
+                  <SelectItem value="travelCount">{t('yourTravels')}</SelectItem>
+                </SelectContent>
+              </Select>
+              {sortBy && (
+                <Button 
+                  variant="outline" 
+                  size="icon"
+                  onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
+                  data-testid="button-toggle-sort"
+                >
+                  <ArrowUpDown className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+
+            {/* Users Table */}
+            <div className="bg-white dark:bg-card border border-border rounded-xl shadow-sm overflow-hidden">
+              {isLoading ? (
+                <div className="p-12 text-center text-muted-foreground">{t('loading')}</div>
+              ) : (
+                <Table>
+                  <TableHeader className="bg-muted/30">
+                    <TableRow>
+                      <TableHead className="w-[200px]">{t('user')}</TableHead>
+                      <TableHead>{t('email')}</TableHead>
+                      <TableHead>{t('phone')}</TableHead>
+                      <TableHead className="text-right cursor-pointer" onClick={() => toggleSort('score')}>
+                        <div className="flex items-center justify-end gap-1">
+                          {t('yourScore')}
+                          {sortBy === 'score' && <ArrowUpDown className="w-3 h-3" />}
+                        </div>
+                      </TableHead>
+                      <TableHead className="text-right cursor-pointer" onClick={() => toggleSort('travelCount')}>
+                        <div className="flex items-center justify-end gap-1">
+                          {t('yourTravels')}
+                          {sortBy === 'travelCount' && <ArrowUpDown className="w-3 h-3" />}
+                        </div>
+                      </TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {users?.map((u: any) => (
+                      <TableRow key={u.id} className="hover:bg-muted/20" data-testid={`row-user-${u.id}`}>
+                        <TableCell className="font-medium">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">
+                              {u.firstName?.[0] || '?'}
+                            </div>
+                            {u.firstName} {u.lastName} 
+                            {u.isAdmin && <ShieldAlert className="w-4 h-4 text-secondary ml-1" />}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm">{u.email || '-'}</TableCell>
+                        <TableCell className="text-sm">{u.phone || '-'}</TableCell>
+                        <TableCell className="text-right font-mono">{u.score || 0}</TableCell>
+                        <TableCell className="text-right font-mono">{u.travelCount || 0}</TableCell>
+                        <TableCell className="text-right">
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            onClick={() => setEditingUser(u)}
+                            className="hover:bg-primary/10 hover:text-primary"
+                            data-testid={`button-edit-user-${u.id}`}
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {users?.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
+                          No users found
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="activity" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <History className="w-5 h-5" />
+                  Change History
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {activityLogs?.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No activity recorded yet
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {activityLogs?.map((log: any) => (
+                      <div key={log.id} className="flex items-start gap-4 p-4 bg-muted/30 rounded-lg" data-testid={`activity-log-${log.id}`}>
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                          <Edit2 className="w-5 h-5 text-primary" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-medium">{log.action}</p>
+                          <p className="text-sm text-muted-foreground">{log.description}</p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {new Date(log.createdAt).toLocaleString()}
+                          </p>
+                          {log.newValues && (
+                            <div className="mt-2 text-xs bg-background p-2 rounded border">
+                              <strong>Changes:</strong> {JSON.stringify(log.newValues)}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
 
         <EditUserDialog 
           user={editingUser} 
@@ -153,6 +343,9 @@ export default function Admin() {
               onSuccess: () => {
                 toast({ title: t('profileUpdated'), description: "User updated successfully." });
                 setEditingUser(null);
+                refetch();
+                refetchActivity();
+                queryClient.invalidateQueries({ queryKey: ['/api/admin/stats'] });
               },
               onError: () => toast({ title: "Error", description: "Update failed", variant: "destructive" })
             });

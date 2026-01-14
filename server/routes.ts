@@ -207,7 +207,7 @@ export async function registerRoutes(
 
       const updated = await storage.updateUser(targetId, input);
 
-      if (currentUser?.isAdmin && targetId !== currentUser.id) {
+      if (currentUser?.isAdmin) {
         await storage.logAdminActivity(
           currentUser.id,
           'UPDATE_USER',
@@ -232,8 +232,8 @@ export async function registerRoutes(
   });
 
   app.get('/api/admin/activity', isAdmin, async (req, res) => {
-    const adminId = req.query.adminId as string | undefined;
-    const logs = await storage.getAdminActivityLogs(adminId);
+    const currentAdminId = req.session!.userId!;
+    const logs = await storage.getAdminActivityLogs(currentAdminId);
     res.json(logs);
   });
 
