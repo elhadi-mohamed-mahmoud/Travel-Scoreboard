@@ -37,7 +37,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Navigation */}
       <nav className="sticky top-0 z-50 w-full glass border-b border-border/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
+          <div className="flex justify-between h-16 items-center relative">
             {/* Logo */}
             <div className="flex-shrink-0 flex items-center gap-2">
               {settings?.logoUrl ? (
@@ -53,6 +53,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </div>
               )}
               <span className="font-display font-bold text-xl tracking-tight hidden sm:block">
+                Confort <span className="text-primary">Voyage</span>
+              </span>
+            </div>
+
+            {/* Mobile Center Title */}
+            <div className="md:hidden absolute left-1/2 transform -translate-x-1/2">
+              <span className="font-display font-bold text-lg tracking-tight">
                 Confort <span className="text-primary">Voyage</span>
               </span>
             </div>
