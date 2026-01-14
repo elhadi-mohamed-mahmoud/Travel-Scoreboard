@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { users } from './models/auth';
+import { users, appSettings } from './models/auth';
 
 export const errorSchemas = {
   validation: z.object({
@@ -106,6 +106,29 @@ export const api = {
       },
     },
   },
+  settings: {
+    get: {
+      method: 'GET' as const,
+      path: '/api/settings',
+      responses: {
+        200: z.custom<typeof appSettings.$inferSelect>().nullable(),
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/settings',
+      input: z.object({
+        logoUrl: z.string().nullable().optional(),
+        supportEmail: z.string().email().nullable().optional(),
+        supportWhatsApp: z.string().nullable().optional(),
+      }),
+      responses: {
+        200: z.custom<typeof appSettings.$inferSelect>(),
+        401: errorSchemas.unauthorized,
+        403: z.object({ message: z.string() }),
+      },
+    },
+  },
 };
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {
@@ -122,3 +145,5 @@ export function buildUrl(path: string, params?: Record<string, string | number>)
 
 export type UserResponse = z.infer<typeof api.users.get.responses[200]>;
 export type UpdateUserInput = z.infer<typeof api.users.update.input>;
+export type AppSettingsResponse = z.infer<typeof api.settings.get.responses[200]>;
+export type UpdateAppSettingsInput = z.infer<typeof api.settings.update.input>;

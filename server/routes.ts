@@ -259,6 +259,38 @@ export async function registerRoutes(
     res.json(logs);
   });
 
+  // === App Settings API ===
+
+  app.get(api.settings.get.path, async (req, res) => {
+    const settings = await storage.getAppSettings();
+    res.json(settings || null);
+  });
+
+  app.patch(api.settings.update.path, isAdmin, async (req, res) => {
+    try {
+      const input = api.settings.update.input.parse(req.body);
+      const updated = await storage.updateAppSettings(input);
+      
+      const adminId = req.session!.userId!;
+      await storage.logAdminActivity(
+        adminId,
+        'UPDATE_SETTINGS',
+        undefined,
+        'Updated app settings',
+        undefined,
+        input
+      );
+      
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error('Update settings error:', err);
+      res.status(500).json({ message: 'Failed to update settings' });
+    }
+  });
+
   // Register object storage routes for file uploads
   registerObjectStorageRoutes(app);
 
