@@ -70,7 +70,24 @@ export async function registerRoutes(
   app.post(api.auth.sendOtp.path, async (req, res) => {
     try {
       const input = api.auth.sendOtp.input.parse(req.body);
-      const { identifier, type } = input;
+      const { identifier, type, flow } = input;
+
+      // Check user existence based on flow
+      const existingUser = type === 'email' 
+        ? await storage.getUserByEmail(identifier)
+        : await storage.getUserByPhone(identifier);
+
+      if (flow === 'login') {
+        // For login, user must exist
+        if (!existingUser) {
+          return res.status(404).json({ message: 'Account not found. Please register first.' });
+        }
+      } else if (flow === 'register') {
+        // For registration, user must NOT exist
+        if (existingUser) {
+          return res.status(409).json({ message: 'Account already exists. Please login instead.' });
+        }
+      }
 
       const code = generateOtp();
       await storage.createOtp(identifier, code, type);
@@ -96,7 +113,7 @@ export async function registerRoutes(
   app.post(api.auth.verifyOtp.path, async (req, res) => {
     try {
       const input = api.auth.verifyOtp.input.parse(req.body);
-      const { identifier, code, firstName, lastName, language } = input;
+      const { identifier, code, flow, firstName, lastName, language } = input;
 
       const otp = await storage.verifyOtp(identifier, code);
       if (!otp) {
@@ -109,7 +126,20 @@ export async function registerRoutes(
         ? await storage.getUserByEmail(identifier)
         : await storage.getUserByPhone(identifier);
 
-      if (!user) {
+      if (flow === 'login') {
+        // For login, user must exist
+        if (!user) {
+          return res.status(404).json({ message: 'Account not found. Please register first.' });
+        }
+        // Update language preference if provided
+        if (language) {
+          user = await storage.updateUser(user.id, { language, isVerified: true });
+        }
+      } else if (flow === 'register') {
+        // For registration, create new user
+        if (user) {
+          return res.status(409).json({ message: 'Account already exists. Please login instead.' });
+        }
         const userId = randomUUID();
         user = await storage.upsertUser({
           id: userId,
@@ -120,18 +150,9 @@ export async function registerRoutes(
           language: language || 'en',
           isVerified: true,
         });
-      } else {
-        if (firstName || lastName || language) {
-          user = await storage.updateUser(user.id, {
-            ...(firstName && { firstName }),
-            ...(lastName && { lastName }),
-            ...(language && { language }),
-            isVerified: true,
-          });
-        }
       }
 
-      req.session.userId = user.id;
+      req.session.userId = user!.id;
 
       res.json({ success: true, user });
     } catch (err) {

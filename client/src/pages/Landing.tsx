@@ -70,6 +70,7 @@ export default function Landing() {
       const result = await sendOtpMutation.mutateAsync({ 
         identifier, 
         type: authMethod,
+        flow: authFlow,
         language: selectedLang 
       });
       
@@ -96,6 +97,7 @@ export default function Landing() {
       const result = await verifyOtpMutation.mutateAsync({ 
         identifier, 
         code,
+        flow: authFlow,
         firstName: authFlow === 'register' ? firstName : undefined,
         lastName: authFlow === 'register' ? lastName : undefined,
         language: selectedLang

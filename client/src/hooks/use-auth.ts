@@ -46,7 +46,12 @@ export function useAuth() {
 
 export function useSendOtp() {
   return useMutation({
-    mutationFn: async (data: { identifier: string; type: 'email' | 'whatsapp'; language?: string }) => {
+    mutationFn: async (data: { 
+      identifier: string; 
+      type: 'email' | 'whatsapp'; 
+      flow: 'login' | 'register';
+      language?: string;
+    }) => {
       const res = await apiRequest("POST", "/api/auth/send-otp", data);
       return res.json();
     },
@@ -60,6 +65,7 @@ export function useVerifyOtp() {
     mutationFn: async (data: { 
       identifier: string; 
       code: string; 
+      flow: 'login' | 'register';
       firstName?: string; 
       lastName?: string;
       language?: string;

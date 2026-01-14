@@ -25,11 +25,14 @@ export const api = {
       input: z.object({
         identifier: z.string(), // email or phone
         type: z.enum(['email', 'whatsapp']),
+        flow: z.enum(['login', 'register']),
         language: z.enum(['en', 'fr', 'ar']).optional(),
       }),
       responses: {
         200: z.object({ message: z.string(), success: z.boolean() }),
         400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        409: z.object({ message: z.string() }),
       },
     },
     verifyOtp: {
@@ -38,6 +41,7 @@ export const api = {
       input: z.object({
         identifier: z.string(),
         code: z.string(),
+        flow: z.enum(['login', 'register']),
         firstName: z.string().optional(),
         lastName: z.string().optional(),
         language: z.enum(['en', 'fr', 'ar']).optional(),
@@ -45,6 +49,7 @@ export const api = {
       responses: {
         200: z.object({ success: z.boolean(), user: z.custom<typeof users.$inferSelect>() }),
         400: errorSchemas.validation,
+        404: errorSchemas.notFound,
       },
     },
     me: {
