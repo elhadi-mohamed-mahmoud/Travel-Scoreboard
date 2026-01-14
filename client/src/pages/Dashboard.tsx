@@ -4,20 +4,18 @@ import { useLanguage } from "@/lib/language-context";
 import { Layout } from "@/components/ui/Layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { 
   Trophy, 
   MapPin, 
   Plane, 
   User as UserIcon, 
   Settings,
-  TrendingUp 
+  TrendingUp,
+  Upload,
+  Camera
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
 import { 
   Dialog, 
   DialogContent, 
@@ -29,18 +27,14 @@ import {
 } from "@/components/ui/dialog";
 import type { Language } from "@shared/i18n";
 
-const profileSchema = z.object({
-  profileImageUrl: z.string().url("Please enter a valid URL").optional().or(z.literal("")),
-});
-
-type ProfileFormValues = z.infer<typeof profileSchema>;
-
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, refetch } = useAuth();
   const { mutate: updateUser, isPending: isUpdating } = useUpdateUser();
   const { toast } = useToast();
   const { t, syncWithUser } = useLanguage();
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (user?.language) {
@@ -48,27 +42,67 @@ export default function Dashboard() {
     }
   }, [user?.language, syncWithUser]);
 
-  const form = useForm<ProfileFormValues>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: {
-      profileImageUrl: user?.profileImageUrl || "",
-    },
-  });
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
 
-  const onSubmit = (data: ProfileFormValues) => {
-    if (!user) return;
-    updateUser(
-      { id: user.id, profileImageUrl: data.profileImageUrl || undefined },
-      {
-        onSuccess: () => {
-          toast({ title: t('profileUpdated'), description: t('profileUpdated') });
-          setIsEditOpen(false);
-        },
-        onError: () => {
-          toast({ title: "Error", description: "Failed to update profile.", variant: "destructive" });
+    if (!file.type.startsWith('image/')) {
+      toast({ title: "Error", description: "Please select an image file", variant: "destructive" });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Error", description: "Image must be less than 5MB", variant: "destructive" });
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const response = await fetch("/api/uploads/request-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: file.name,
+          size: file.size,
+          contentType: file.type,
+        }),
+      });
+
+      if (!response.ok) throw new Error("Failed to get upload URL");
+
+      const { uploadURL, objectPath } = await response.json();
+
+      const uploadResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+      });
+
+      if (!uploadResponse.ok) throw new Error("Failed to upload file");
+
+      updateUser(
+        { id: user.id, profileImageUrl: objectPath },
+        {
+          onSuccess: () => {
+            toast({ title: t('profileUpdated'), description: t('profileUpdated') });
+            setIsEditOpen(false);
+            refetch();
+          },
+          onError: () => {
+            toast({ title: "Error", description: "Failed to update profile.", variant: "destructive" });
+          }
         }
+      );
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({ title: "Error", description: "Failed to upload image", variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
       }
-    );
+    }
   };
 
   if (!user) return null;
@@ -97,26 +131,50 @@ export default function Dashboard() {
                 <DialogTitle>{t('editProfile')}</DialogTitle>
                 <DialogDescription>{t('updateProfile')}</DialogDescription>
               </DialogHeader>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <label htmlFor="url" className="text-sm font-medium">Image URL</label>
-                  <Input 
-                    id="url" 
-                    placeholder="https://example.com/avatar.jpg" 
-                    {...form.register("profileImageUrl")}
-                    data-testid="input-profile-image"
+              <div className="space-y-6 py-4">
+                <div className="flex flex-col items-center gap-4">
+                  <div className="relative">
+                    <div className="w-24 h-24 rounded-full border-4 border-primary/10 overflow-hidden bg-muted">
+                      {user.profileImageUrl ? (
+                        <img src={user.profileImageUrl} alt="Profile" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                          <UserIcon className="w-10 h-10" />
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isUploading}
+                      className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:bg-primary/90 transition-colors disabled:opacity-50"
+                      data-testid="button-upload-photo"
+                    >
+                      <Camera className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                    data-testid="input-file-upload"
                   />
-                  {form.formState.errors.profileImageUrl && (
-                    <p className="text-sm text-destructive">{form.formState.errors.profileImageUrl.message}</p>
-                  )}
-                </div>
-                <DialogFooter>
-                  <Button type="button" variant="ghost" onClick={() => setIsEditOpen(false)}>{t('cancel')}</Button>
-                  <Button type="submit" disabled={isUpdating} data-testid="button-save-profile">
-                    {isUpdating ? t('loading') : t('saveChanges')}
+                  <Button
+                    variant="outline"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploading}
+                    className="gap-2"
+                    data-testid="button-choose-photo"
+                  >
+                    <Upload className="w-4 h-4" />
+                    {isUploading ? t('loading') : t('updateProfile')}
                   </Button>
-                </DialogFooter>
-              </form>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="ghost" onClick={() => setIsEditOpen(false)}>{t('cancel')}</Button>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>
