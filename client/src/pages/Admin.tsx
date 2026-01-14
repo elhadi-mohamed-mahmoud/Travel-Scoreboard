@@ -313,8 +313,16 @@ export default function Admin() {
                             {new Date(log.createdAt).toLocaleString()}
                           </p>
                           {log.newValues && (
-                            <div className="mt-2 text-xs bg-background p-2 rounded border">
-                              <strong>{t('changes')}:</strong> {JSON.stringify(log.newValues)}
+                            <div className="mt-2 text-xs bg-background p-3 rounded border space-y-1">
+                              <strong>{t('changes')}:</strong>
+                              <div className="grid gap-1 mt-1">
+                                {Object.entries(log.newValues).map(([key, value]) => (
+                                  <div key={key} className="flex items-center gap-2">
+                                    <span className="text-muted-foreground capitalize">{key}:</span>
+                                    <span className="font-medium">{String(value)}</span>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
                           )}
                         </div>

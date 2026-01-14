@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/language-context";
 import { 
   LayoutDashboard, 
   Shield, 
@@ -18,14 +19,15 @@ import { Avatar, AvatarImage, AvatarFallback } from "./avatar";
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const isActive = (path: string) => location === path;
 
   const navItems = [
-    { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-    { label: "Support", path: "/support", icon: LifeBuoy },
-    ...(user?.isAdmin ? [{ label: "Admin Panel", path: "/admin", icon: Shield }] : []),
+    { label: t('dashboard'), path: "/dashboard", icon: LayoutDashboard },
+    { label: t('support'), path: "/support", icon: LifeBuoy },
+    ...(user?.isAdmin ? [{ label: t('adminPanel'), path: "/admin", icon: Shield }] : []),
   ];
 
   return (
@@ -65,8 +67,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-4">
               <div className="hidden md:flex items-center gap-3 pl-4 border-l border-border/50">
                 <div className="text-right">
-                  <p className="text-sm font-semibold leading-none">{user?.firstName || 'Traveler'}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{user?.isAdmin ? 'Administrator' : 'Explorer'}</p>
+                  <p className="text-sm font-semibold leading-none">{user?.firstName || t('user')}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{user?.isAdmin ? t('admin') : t('user')}</p>
                 </div>
                 <Avatar className="h-9 w-9 border-2 border-background ring-2 ring-primary/10">
                   <AvatarImage src={user?.profileImageUrl || undefined} />
@@ -133,7 +135,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   className="w-full flex items-center gap-3 px-3 py-3 text-base font-medium text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
                 >
                   <LogOut className="w-5 h-5" />
-                  Sign Out
+                  {t('logout')}
                 </button>
               </div>
             </div>
