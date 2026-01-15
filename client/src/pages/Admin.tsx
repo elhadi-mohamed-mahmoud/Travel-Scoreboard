@@ -155,6 +155,7 @@ export default function Admin() {
       setAddBookingOpen(false);
       refetchActivity();
       queryClient.invalidateQueries({ queryKey: ['/api/admin/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/users'] }); // Refresh users list to update travelCount
       if (viewingUserBookings) {
         refetchBookings();
       }
@@ -172,6 +173,8 @@ export default function Admin() {
       toast({ title: t('success'), description: t('bookingDeleted') });
       refetchBookings();
       refetchActivity();
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/users'] }); // Refresh users list to update travelCount
     },
     onError: () => {
       toast({ title: t('error'), description: 'Failed to delete booking', variant: "destructive" });

@@ -86,6 +86,9 @@ export default function Dashboard() {
     };
   })();
 
+  // Calculate actual travel count from bookings (excluding cancelled)
+  const travelCount = bookings ? bookings.filter((booking: any) => booking.status !== 'cancelled').length : 0;
+
   const hasTrips = categorizedBookings.next.length > 0 || 
                    categorizedBookings.ongoing.length > 0 || 
                    categorizedBookings.upcoming.length > 0 || 
@@ -267,7 +270,7 @@ export default function Dashboard() {
                 <span className="font-medium">{t('yourTravels')}</span>
               </div>
               <div className="text-5xl font-display font-bold text-foreground tracking-tight" data-testid="text-travel-count">
-                {user.travelCount || 0}
+                {travelCount}
               </div>
               <p className="mt-4 text-sm text-muted-foreground">
                 {t('tagline')}

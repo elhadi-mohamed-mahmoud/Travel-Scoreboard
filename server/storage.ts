@@ -59,6 +59,13 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(users).orderBy(desc(users.createdAt));
   }
 
+  async recalculateAllUsersTravelCounts(): Promise<void> {
+    const allUsers = await this.getAllUsers();
+    for (const user of allUsers) {
+      await this.recalculateUserTravelCount(user.id);
+    }
+  }
+
   async searchUsers(query: string, sortBy?: 'score' | 'travelCount', sortOrder: 'asc' | 'desc' = 'desc'): Promise<User[]> {
     const searchPattern = `%${query}%`;
     
@@ -205,11 +212,23 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async recalculateUserTravelCount(userId: string): Promise<void> {
+    const bookings = await this.getUserBookings(userId);
+    const travelCount = bookings.filter(booking => booking.status !== 'cancelled').length;
+    await this.updateUser(userId, { travelCount });
+  }
+
   async createTravelBooking(booking: InsertTravelBooking): Promise<TravelBooking> {
     const [created] = await db
       .insert(travelBookings)
       .values(booking)
       .returning();
+    
+    // Recalculate travel count if booking is not cancelled
+    if (created.status !== 'cancelled') {
+      await this.recalculateUserTravelCount(created.userId);
+    }
+    
     return created;
   }
 
@@ -227,11 +246,27 @@ export class DatabaseStorage implements IStorage {
       .set({ ...updates, updatedAt: new Date() })
       .where(eq(travelBookings.id, id))
       .returning();
+    
+    // Always recalculate travel count when booking is updated
+    // (status changes can affect whether it's counted or not)
+    await this.recalculateUserTravelCount(updated.userId);
+    
     return updated;
   }
 
   async deleteTravelBooking(id: string): Promise<void> {
+    // Get the booking before deletion to get userId
+    const [booking] = await db
+      .select()
+      .from(travelBookings)
+      .where(eq(travelBookings.id, id));
+    
     await db.delete(travelBookings).where(eq(travelBookings.id, id));
+    
+    // Recalculate travel count if booking existed and wasn't cancelled
+    if (booking && booking.status !== 'cancelled') {
+      await this.recalculateUserTravelCount(booking.userId);
+    }
   }
 }
 

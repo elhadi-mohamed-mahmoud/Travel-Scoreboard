@@ -259,6 +259,16 @@ export async function registerRoutes(
     res.json(logs);
   });
 
+  app.post('/api/admin/recalculate-travel-counts', isAdmin, async (req, res) => {
+    try {
+      await storage.recalculateAllUsersTravelCounts();
+      res.json({ success: true, message: 'Travel counts recalculated successfully' });
+    } catch (err) {
+      console.error('Recalculate travel counts error:', err);
+      res.status(500).json({ message: 'Failed to recalculate travel counts' });
+    }
+  });
+
   // === App Settings API ===
 
   app.get(api.settings.get.path, async (req, res) => {
